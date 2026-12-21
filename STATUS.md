@@ -16,10 +16,9 @@ No known failing tests or Phase 6 blockers. Aggregate layouts must be finite. Ge
 
 ## Resume
 
-From the parent checkout on this Mac with the dependency cache available, run
+From the repository root on this Mac with the dependency cache available, run
 
 ```sh
-cd verum
 cat AGENTS.md STATUS.md ROADMAP.md LANGUAGE_SPEC.md ARCHITECTURE.md
 cat docs/verification/TRUSTED_COMPUTING_BASE.md docs/decisions/*.md docs/language/grammar.ebnf
 cat docs/phases/phase-06.md
@@ -43,7 +42,7 @@ otool -L target/modules
 ./target/modules
 ```
 
-Skip `cd verum` inside the workspace. Expect `55` for Fibonacci and `7 14` for modules. The negative checks produce E0246 and E0306. See the [environment guide](docs/environment.md) for setup on other hosts.
+Expect `55` for Fibonacci and `7 14` for modules. The negative checks produce E0246 and E0306. See the [environment guide](docs/environment.md) for setup on other hosts.
 
 ## Pending work
 
