@@ -1,12 +1,14 @@
-(* Verum v0.2.0. Terminals in quotes, { repetition }, [ optional ].
+(* Verum v0.3.0-alpha.1. Terminals in quotes, { repetition }, [ optional ].
    Identifier, integer, float, string, boolean and EOF come from the lexer.
    Whitespace and comments have already been removed. *)
-program      = { item | module }, EOF ;
+program      = { item | module | refinement }, EOF ;
+refinement   = "type", identifier, "=", type, "where", expression, ";" ;
 module       = ("mod" | "module"), identifier, (";" | "{", { item }, "}") ;
 item         = function | struct | enum | import ;
 import       = "use", path, ";" ;
 path         = identifier, { "::", identifier } ;
-function     = "fn", identifier, [ generics ], "(", [ parameters ], ")", [ "->", type ], block ;
+function     = "fn", identifier, [ generics ], "(", [ parameters ], ")", [ "->", type ],
+               { "requires", expression }, { "ensures", expression }, block ;
 parameters   = parameter, { ",", parameter }, [ "," ] ;
 parameter    = identifier, ":", type ;
 generics     = "<", names, ">" ;
@@ -39,7 +41,7 @@ unary        = ( "-" | "+" | "!" ), unary | postfix ;
 postfix      = primary, { "(", [ arguments ], ")" | projection } ;
 projection   = ".", identifier | "[", expression, "]" ;
 arguments    = expression, { ",", expression }, [ "," ] ;
-primary      = named | integer | float | string | boolean | "(", expression, ")"
+primary      = named | "self" | integer | float | string | boolean | "(", expression, ")"
              | "[", [ arguments ], "]" | match ;
 named        = path, [ type_args | "::", type_args, [ "::", identifier ] ], [ record ] ;
 (* An unprefixed type argument list must be followed by '(' or '{'.

@@ -1,5 +1,13 @@
 # Changelog
 
+## v0.3.0-alpha.1 · 2026-12-21 · Phase 7
+
+- Added scalar refinements, preconditions, postconditions and automatic Z3 checks for annotated compilation units. Added `verify`, `emit-smt`, verification modes and per-obligation timeouts.
+- Added path-sensitive machine arithmetic and bounds checks, counterexamples, independent SMT replay, native comparisons and fail-closed solver tests.
+- Moved the workspace to the root of the GitHub repository and added compiler checks for GitHub Actions. The v0.3.0 milestone also includes Phase 8.
+
+[Phase 7 report](docs/phases/phase-07.md)
+
 ## v0.2.0 · 2026-12-21 · Phase 6 · local build
 
 - Added by-value structs, tagged enums, generic functions and data types, concrete specializations, `Option<T>`, `Result<T, E>`, expression matches and exhaustiveness diagnostics.

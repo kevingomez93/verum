@@ -4,7 +4,7 @@
 
 Verum is a proof-oriented language project for reliable services and native applications. The design combines static types, checked arithmetic and optional contracts with ahead-of-time compilation and automatic memory management.
 
-**Verum v0.2.0 adds structs, enums, generics, exhaustive matching, arrays and modules.** Use `verum build` for a host binary, `verum emit-llvm` for verified LLVM IR and `verum run` for the reference interpreter. You can also inspect tokens, abstract syntax trees (ASTs) and the typed middle intermediate representation (MIR). Formal verification is future work.
+**Verum v0.3.0-alpha.1 adds automatic verification with Z3 for a loop-free subset.** Use `verum build` for a host binary, `verum emit-llvm` for verified LLVM IR and `verum run` for the reference interpreter. You can also inspect tokens, abstract syntax trees (ASTs) and the typed middle intermediate representation (MIR).
 
 ## Build and run
 
@@ -20,7 +20,29 @@ cargo build --workspace --locked
 ./target/debug/verum check examples/fibonacci/main.vrm
 ```
 
-The version command prints `verum 0.2.0`. Successful commands write to stdout and return 0. Use `-V` or `-h` for short forms. Running without arguments prints help on stderr and exits 2. Unsupported commands and flags also exit 2.
+The version command prints `verum 0.3.0-alpha.1`. Successful commands write to stdout and return 0. Use `-V` or `-h` for short forms. Running without arguments prints help on stderr and exits 2. Unsupported commands and flags also exit 2.
+
+## Verify a program
+
+With `z3` on PATH, try the [withdrawal and indexing example](examples/verified_arithmetic/main.vrm) from the repository root.
+
+```console
+$ ./target/debug/verum verify examples/verified_arithmetic/main.vrm
+Verified examples/verified_arithmetic/main.vrm (13 obligations proven)
+$ ./target/debug/verum run examples/verified_arithmetic/main.vrm
+42 5
+$ ./target/debug/verum check tests/verification_pass/positive.vrm
+Checked tests/verification_pass/positive.vrm
+```
+
+Change `42` to `-1` or run `./target/debug/verum check tests/verification_fail/positive.vrm`. Expect E0401 with `value = -1` and exit 1. The CLI automatically verifies annotated programs before checking succeeds, printing MIR, running, emitting LLVM IR or building. Ordinary unannotated programs retain static checks and runtime guards. Use `verify` or `--mode strict` to require safety proofs for those programs too.
+
+```sh
+./target/debug/verum emit-smt examples/verified_arithmetic/main.vrm > target/example.smt2
+z3 target/example.smt2
+```
+
+Each `unsat` discharges one negated goal. Export alone proves nothing. The [language specification](LANGUAGE_SPEC.md#progressive-verification) explains the supported fragment and the [trust policy](docs/verification/TRUSTED_COMPUTING_BASE.md) explains the scope of the result.
 
 ## Try the v0.2.0 features
 
@@ -129,11 +151,11 @@ For a negative example, run `./target/debug/verum tokens crates/verum-lexer/test
 ./scripts/check.sh
 ```
 
-This runs formatting, Clippy with warnings denied, tests and a debug build. After fetching dependencies, run `CARGO_NET_OFFLINE=true ./scripts/check.sh` for an offline check with the installed toolchain. The [CLI](crates/verum-cli) uses the [lexer](crates/verum-lexer), [parser](crates/verum-parser), [AST](crates/verum-ast), [static checker](crates/verum-types), [MIR](crates/verum-mir), [interpreter](crates/verum-interpreter), [LLVM backend](crates/verum-codegen) and [diagnostics](crates/verum-diagnostics) libraries. Run `cargo bench --frozen -p verum-types --bench check -- --measurement-time 10` for the static checker. The [environment guide](docs/environment.md) also covers the lexer, parser, MIR, interpreter and object generation benchmarks. The [native runtime](crates/verum-runtime) is built locally. No solver installation is needed.
+This runs formatting, Clippy with warnings denied, tests and a debug build. After fetching dependencies, run `CARGO_NET_OFFLINE=true ./scripts/check.sh` for an offline check with the installed toolchain. The [CLI](crates/verum-cli) uses the [lexer](crates/verum-lexer), [parser](crates/verum-parser), [AST](crates/verum-ast), [static checker](crates/verum-types), [MIR](crates/verum-mir), [interpreter](crates/verum-interpreter), [LLVM backend](crates/verum-codegen) and [diagnostics](crates/verum-diagnostics) libraries. Run `cargo bench --frozen -p verum-types --bench check -- --measurement-time 10` for the static checker. The [environment guide](docs/environment.md) also covers the lexer, parser, MIR, interpreter and object generation benchmarks. The [native runtime](crates/verum-runtime) is built locally. The [verifier](crates/verum-verify) uses a local Z3 executable. Install Z3 for verification and the test suite. Run `./scripts/check-native.sh` and `./scripts/check-verification.sh` for native parity and independent SMT replay.
 
 ## Project guide
 
-- [Current status](STATUS.md), [Phase 6 results](docs/phases/phase-06.md) and [known limitations](KNOWN_LIMITATIONS.md)
+- [Current status](STATUS.md), [Phase 7 results](docs/phases/phase-07.md) and [known limitations](KNOWN_LIMITATIONS.md)
 - [Language specification](LANGUAGE_SPEC.md), [compiler architecture](ARCHITECTURE.md) and [trust boundaries](docs/verification/TRUSTED_COMPUTING_BASE.md)
 - [Roadmap](ROADMAP.md), [decisions](docs/decisions/README.md), [development instructions](AGENTS.md) and [changelog](CHANGELOG.md)
 - [Original project brief](docs/PROJECT_BRIEF.txt) preserves the full design examples and phase requirements. Check the status file for current scope.

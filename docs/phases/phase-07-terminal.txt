@@ -1,0 +1,1047 @@
+Phase 6 baseline before changes
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+test result: ok. 22 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.61s
+test result: ok. 18 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 18.17s
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+test result: ok. 17 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.41s
+test result: ok. 14 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.07s
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+test result: ok. 19 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.11s
+test result: ok. 21 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.28s
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+test result: ok. 22 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.81s
+test result: ok. 18 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 17.66s
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+test result: ok. 17 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.05s
+test result: ok. 14 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+test result: ok. 19 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s
+test result: ok. 21 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.03s
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+Previous CLI comparisons before changes
+46
+$ export CARGO_NET_OFFLINE=true
+$ uname -sm
+Darwin arm64
+$ rustc -Vv
+rustc 1.93.0 (254b59607 2026-01-19)
+binary: rustc
+commit-hash: 254b59607d4417e9dffbc307138ae5c86280fe4c
+commit-date: 2026-01-19
+host: aarch64-apple-darwin
+release: 1.93.0
+LLVM version: 21.1.8
+$ z3 -version
+Z3 version 4.15.1 - 64 bit
+$ /opt/homebrew/opt/llvm@20/bin/llvm-config --version --shared-mode
+20.1.7
+shared
+$ ./scripts/check.sh
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.11s
+   Compiling verum-cli v0.3.0-alpha.1 (<workspace>/crates/verum-cli)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.90s
+     Running unittests src/lib.rs (target/debug/deps/verum_ast-efb58ccbaec5342e)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running unittests src/main.rs (target/debug/deps/verum-bd2aafd4ff113cb6)
+
+running 1 test
+test tests::command_definition_is_consistent ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/cli.rs (target/debug/deps/cli-636db727544abd60)
+
+running 22 tests
+test ast_reports_syntax_errors_in_order_and_withholds_the_recovered_tree ... ok
+test ast_hello_world_matches_the_library_snapshot ... ok
+test hello_world_token_dump_matches_source_bytes ... ok
+test lexical_failures_are_ordered_and_do_not_print_partial_streams ... ok
+test help_describes_available_options ... ok
+test ast_propagates_lexical_errors_without_syntax_noise ... ok
+test repeated_errors_are_limited_on_the_terminal ... ok
+test ast_help_usage_and_io_failures ... ok
+test missing_arguments_show_help_on_stderr ... ok
+test check_help_usage_and_io_failures ... ok
+test check_accepts_examples_and_the_compile_pass_fixture ... ok
+test check_stops_at_lexical_and_syntax_errors ... ok
+test unreadable_or_non_utf8_files_fail_without_panicking ... ok
+test mir_prints_typed_blocks_without_running_the_program ... ok
+test version_matches_package_metadata ... ok
+test check_rejects_compile_fail_fixtures_at_the_expected_locations ... ok
+test tokens_help_and_usage_errors ... ok
+test unsupported_inputs_fail_without_reporting_success ... ok
+test runtime_traps_follow_successful_static_checks_and_preserve_output ... ok
+test run_prints_only_program_output ... ok
+test execution_commands_reject_invalid_usage_and_report_exhaustion ... ok
+test mir_and_run_require_clean_frontend_results ... ok
+
+test result: ok. 22 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.86s
+
+     Running tests/native.rs (target/debug/deps/native-821b52bea2c64911)
+
+running 18 tests
+test frontend_errors_and_missing_entry_point_block_artifacts ... ok
+test link_failures_preserve_source_and_previous_executable ... ok
+test llvm_text_is_deterministic_and_contains_checked_control_flow ... ok
+test ill_typed_aggregates_never_reach_the_backend ... ok
+test imported_errors_point_to_their_own_file ... ok
+test non_executable_destinations_are_not_overwritten ... ok
+test every_i8_dividend_matches_a_wider_reference ... ok
+test evaluation_order_and_short_circuit_preserve_effects ... ok
+test integer_widths_and_signedness ... ok
+test float_width_rounding_signed_zero_and_unordered_comparisons ... ok
+test literal_interning_preserves_utf8_and_embedded_zeroes ... ok
+test match_is_lazy_and_the_scrutinee_runs_once ... ok
+test nested_aggregates_copy_values_and_evaluate_indices_once ... ok
+test aggregate_examples_and_sibling_modules ... ok
+test invalid_indices_trap_before_assignment_side_effects ... ok
+test standalone_hello_and_fibonacci ... ok
+test branches_loops_mutation_and_early_returns ... ok
+test dynamic_arithmetic_traps_preserve_prior_output ... ok
+
+test result: ok. 18 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 17.34s
+
+     Running tests/verification.rs (target/debug/deps/verification-da4374a0bad9a4e8)
+
+running 10 tests
+test solver_free_export_replays_with_both_verdicts ... ok
+test sibling_contracts_survive_module_loading ... ok
+test modes_preserve_unannotated_programs_and_enforce_machine_safety ... ok
+test differential_i8_bounds_against_checked_rust ... ok
+test annotations_gate_every_executable_stage ... ok
+test paths_retain_short_circuit_state_and_call_returns ... ok
+test unsupported_reasoning_and_malformed_clauses_are_never_ignored ... ok
+test contracts_and_refinements_cover_each_boundary ... ok
+test mathematical_specs_and_machine_arithmetic_have_distinct_widths ... ok
+test bad_solver_responses_and_watchdog_block_compilation ... ok
+
+test result: ok. 10 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.66s
+
+     Running unittests src/lib.rs (target/debug/deps/verum_codegen-4fa6ddb58347e48d)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running unittests src/lib.rs (target/debug/deps/verum_diagnostics-5f42825f0739dd70)
+
+running 3 tests
+test tests::spans_validate_utf8_endpoints_and_file_identity ... ok
+test tests::render_uses_scalar_columns_and_crlf_lines ... ok
+test tests::eof_after_final_line_break_points_to_next_line ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running unittests src/lib.rs (target/debug/deps/verum_interpreter-4a4c6c8d78f2a81f)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/execution.rs (target/debug/deps/execution-3730d5f6f1a851b8)
+
+running 17 tests
+test no_entry_point_is_an_execution_error ... ok
+test calls_and_operands_evaluate_once_in_source_order ... ok
+test integer_extremes_and_radices_survive_calls ... ok
+test floating_point_zero_and_nan_follow_ieee_comparisons ... ok
+test nested_loops_reinitialize_locals_and_recheck_the_condition ... ok
+test returns_exit_loops_and_skip_fallthrough ... ok
+test primitive_values_and_utf8_output ... ok
+test binary32_rounds_each_operation_and_binary64_preserves_more_digits ... ok
+test compound_traps_report_the_exact_operator ... ok
+test write_failures_are_located_at_the_print_call ... ok
+test step_budget_includes_terminators_and_callee_steps ... ok
+test signed_division_truncates_toward_zero_and_remainder_follows_dividend ... ok
+test short_circuit_skips_effects_and_traps ... ok
+test dynamic_overflow_is_checked_at_every_integer_width ... ok
+test direct_and_mutual_recursion_use_independent_frames ... ok
+test depth_guard_includes_the_entry_frame ... ok
+test dynamic_i8_results_match_a_wider_integer_model ... ok
+
+test result: ok. 17 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.39s
+
+     Running unittests src/lib.rs (target/debug/deps/verum_lexer-022c2a13354d42ff)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/lexer.rs (target/debug/deps/lexer-4e126cb6c2222f41)
+
+running 14 tests
+test empty_and_trivia_only_inputs_have_one_empty_eof ... ok
+test decimals_exponents_and_field_dots ... ok
+test invalid_characters_are_consumed_one_scalar_at_a_time ... ok
+test invalid_escapes_do_not_create_string_tokens ... ok
+test operators_match_the_longest_supported_spelling ... ok
+test malformed_numbers_are_single_diagnostics_and_recover ... ok
+test strings_decode_escapes_and_preserve_raw_spans ... ok
+test keywords_booleans_and_identifiers_are_whole_words ... ok
+test unicode_identifiers_retain_the_original_bytes ... ok
+test strings_recover_on_line_breaks_or_eof ... ok
+test unterminated_comment_points_at_open_delimiter ... ok
+test comments_handle_nesting_division_and_unicode_line_endings ... ok
+test integers_keep_spelling_and_defer_machine_range_checks ... ok
+test generated_inputs_preserve_progress_spans_and_determinism ... ok
+
+test result: ok. 14 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.07s
+
+     Running unittests src/lib.rs (target/debug/deps/verum_mir-37ba6cf99399f8d4)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/lowering.rs (target/debug/deps/lowering-9e025c0a1e90e689)
+
+running 5 tests
+test grouped_signed_minimum_never_materializes_out_of_range ... ok
+test literal_control_flow_does_not_fabricate_non_unit_fallthrough ... ok
+test loop_and_short_circuit_edges_are_explicit_and_reachable ... ok
+test parameters_and_shadowed_bindings_have_distinct_typed_slots ... ok
+test dumps_are_deterministic_after_frontend_data_is_dropped ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running unittests src/lib.rs (target/debug/deps/verum_parser-93598fd5d6b9f2ac)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/parser.rs (target/debug/deps/parser-75b639f1ea9016dd)
+
+running 19 tests
+test bindings_and_assignment_forms ... ok
+test invalid_diagnostics_and_recovered_tree_snapshot ... ok
+test lexical_errors_block_recovered_token_streams ... ok
+test malformed_aggregate_syntax_and_deep_types_are_bounded ... ok
+test literal_spelling_survives_and_strings_are_decoded ... ok
+test empty_sources_blocks_and_future_semantic_errors_are_syntactically_valid ... ok
+test comparison_operator_mapping ... ok
+test program_spans_include_trivia_and_operator_spans_are_exact ... ok
+test pratt_binding_power_and_left_association ... ok
+test recovery_keeps_following_statements_and_functions ... ok
+test new_syntax_preserves_nested_members_and_match_arms ... ok
+test type_arguments_do_not_consume_comparisons ... ok
+test unexpected_eof_has_a_valid_empty_span ... ok
+test rejects_unsupported_or_malformed_constructs ... ok
+test accepted_nesting_boundary_can_be_printed_and_dropped ... ok
+test valid_tree_snapshots ... ok
+test every_utf8_prefix_of_valid_input_is_safe_to_parse ... ok
+test excessive_recursion_or_tree_height_returns_a_diagnostic ... ok
+test deterministic_token_fuzz_cases_recover_with_valid_spans ... ok
+
+test result: ok. 19 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.10s
+
+     Running unittests src/lib.rs (target/debug/deps/verum_runtime-f235ae7904bffe36)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running unittests src/lib.rs (target/debug/deps/verum_types-d344e4096da56964)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/semantics.rs (target/debug/deps/semantics-804f3cd448249f92)
+
+running 21 tests
+test erroneous_frontend_results_never_produce_typed_programs ... ok
+test diagnostics_are_ordered_deterministic_and_use_utf8_ranges ... ok
+test deep_valid_parser_input_survives_all_semantic_passes ... ok
+test float_literal_checks_use_inferred_precision ... ok
+test direct_forward_recursive_and_mutual_calls_resolve_by_index ... ok
+test division_and_remainder_truncate_toward_zero ... ok
+test entry_and_call_signatures ... ok
+test literal_unification_propagates_later_context_through_aliases ... ok
+test differing_concrete_types_do_not_coerce ... ok
+test branch_joins_require_definite_initialization_on_live_paths ... ok
+test checked_integer_intermediates_cannot_wrap ... ok
+test immutable_parameters_and_repeated_writes_are_rejected ... ok
+test names_and_call_targets_are_checked ... ok
+test stable_local_ids_distinguish_shadowing_and_initializer_scope ... ok
+test loops_include_zero_iterations_and_repeated_immutable_writes ... ok
+test operators_have_primitive_domains_and_boolean_results ... ok
+test returns_and_termination_of_control_flow ... ok
+test scope_leaks_self_reference_and_duplicates_are_errors ... ok
+test previous_examples_check_without_rewriting_source ... ok
+test primitive_boundaries_and_narrowing ... ok
+test generated_i8_arithmetic_matches_checked_rust_operations ... ok
+
+test result: ok. 21 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.28s
+
+     Running tests/values.rs (target/debug/deps/values-b403c32162b59803)
+
+running 6 tests
+test module_imports_do_not_leak_across_scopes ... ok
+test specialization_deduplicates_and_substitutes_nested_calls ... ok
+test arrays_enforce_lengths_initialization_indices_and_mutability ... ok
+test field_names_layout_and_generic_arity ... ok
+test exhaustive_arms_reject_wrong_tags_arities_and_result_types ... ok
+test generic_bodies_are_checked_even_without_callers ... ok
+
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running unittests src/lib.rs (target/debug/deps/verum_verify-77e8aa8f6796c237)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+   Doc-tests verum_ast
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+   Doc-tests verum_codegen
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+   Doc-tests verum_diagnostics
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+   Doc-tests verum_interpreter
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+   Doc-tests verum_lexer
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+   Doc-tests verum_mir
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+   Doc-tests verum_parser
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+   Doc-tests verum_types
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+   Doc-tests verum_verify
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.05s
+$ cargo build --workspace --release --frozen
+   Compiling verum-codegen v0.3.0-alpha.1 (<workspace>/crates/verum-codegen)
+   Compiling verum-diagnostics v0.3.0-alpha.1 (<workspace>/crates/verum-diagnostics)
+   Compiling verum-runtime v0.3.0-alpha.1 (<workspace>/crates/verum-runtime)
+   Compiling verum-ast v0.3.0-alpha.1 (<workspace>/crates/verum-ast)
+   Compiling verum-lexer v0.3.0-alpha.1 (<workspace>/crates/verum-lexer)
+   Compiling verum-parser v0.3.0-alpha.1 (<workspace>/crates/verum-parser)
+   Compiling verum-types v0.3.0-alpha.1 (<workspace>/crates/verum-types)
+   Compiling verum-mir v0.3.0-alpha.1 (<workspace>/crates/verum-mir)
+   Compiling verum-verify v0.3.0-alpha.1 (<workspace>/crates/verum-verify)
+   Compiling verum-interpreter v0.3.0-alpha.1 (<workspace>/crates/verum-interpreter)
+   Compiling verum-cli v0.3.0-alpha.1 (<workspace>/crates/verum-cli)
+    Finished `release` profile [optimized] target(s) in 3.11s
+$ cargo test --workspace --release --frozen
+   Compiling verum-mir v0.3.0-alpha.1 (<workspace>/crates/verum-mir)
+   Compiling verum-ast v0.3.0-alpha.1 (<workspace>/crates/verum-ast)
+   Compiling verum-diagnostics v0.3.0-alpha.1 (<workspace>/crates/verum-diagnostics)
+   Compiling verum-verify v0.3.0-alpha.1 (<workspace>/crates/verum-verify)
+   Compiling verum-runtime v0.3.0-alpha.1 (<workspace>/crates/verum-runtime)
+   Compiling verum-types v0.3.0-alpha.1 (<workspace>/crates/verum-types)
+   Compiling verum-parser v0.3.0-alpha.1 (<workspace>/crates/verum-parser)
+   Compiling verum-interpreter v0.3.0-alpha.1 (<workspace>/crates/verum-interpreter)
+   Compiling verum-cli v0.3.0-alpha.1 (<workspace>/crates/verum-cli)
+   Compiling verum-lexer v0.3.0-alpha.1 (<workspace>/crates/verum-lexer)
+   Compiling verum-codegen v0.3.0-alpha.1 (<workspace>/crates/verum-codegen)
+    Finished `release` profile [optimized] target(s) in 1.53s
+     Running unittests src/lib.rs (target/release/deps/verum_ast-ade33d327e874fce)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running unittests src/main.rs (target/release/deps/verum-6d1dee717106349d)
+
+running 1 test
+test tests::command_definition_is_consistent ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/cli.rs (target/release/deps/cli-ef8fc77a0d8537ec)
+
+running 22 tests
+test ast_hello_world_matches_the_library_snapshot ... ok
+test hello_world_token_dump_matches_source_bytes ... ok
+test lexical_failures_are_ordered_and_do_not_print_partial_streams ... ok
+test ast_reports_syntax_errors_in_order_and_withholds_the_recovered_tree ... ok
+test help_describes_available_options ... ok
+test ast_propagates_lexical_errors_without_syntax_noise ... ok
+test missing_arguments_show_help_on_stderr ... ok
+test repeated_errors_are_limited_on_the_terminal ... ok
+test check_help_usage_and_io_failures ... ok
+test ast_help_usage_and_io_failures ... ok
+test check_accepts_examples_and_the_compile_pass_fixture ... ok
+test check_stops_at_lexical_and_syntax_errors ... ok
+test mir_prints_typed_blocks_without_running_the_program ... ok
+test check_rejects_compile_fail_fixtures_at_the_expected_locations ... ok
+test unreadable_or_non_utf8_files_fail_without_panicking ... ok
+test version_matches_package_metadata ... ok
+test tokens_help_and_usage_errors ... ok
+test runtime_traps_follow_successful_static_checks_and_preserve_output ... ok
+test unsupported_inputs_fail_without_reporting_success ... ok
+test run_prints_only_program_output ... ok
+test execution_commands_reject_invalid_usage_and_report_exhaustion ... ok
+test mir_and_run_require_clean_frontend_results ... ok
+
+test result: ok. 22 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.87s
+
+     Running tests/native.rs (target/release/deps/native-006c355de3a09d0b)
+
+running 18 tests
+test link_failures_preserve_source_and_previous_executable ... ok
+test frontend_errors_and_missing_entry_point_block_artifacts ... ok
+test llvm_text_is_deterministic_and_contains_checked_control_flow ... ok
+test ill_typed_aggregates_never_reach_the_backend ... ok
+test imported_errors_point_to_their_own_file ... ok
+test non_executable_destinations_are_not_overwritten ... ok
+test integer_widths_and_signedness ... ok
+test evaluation_order_and_short_circuit_preserve_effects ... ok
+test every_i8_dividend_matches_a_wider_reference ... ok
+test float_width_rounding_signed_zero_and_unordered_comparisons ... ok
+test literal_interning_preserves_utf8_and_embedded_zeroes ... ok
+test match_is_lazy_and_the_scrutinee_runs_once ... ok
+test nested_aggregates_copy_values_and_evaluate_indices_once ... ok
+test invalid_indices_trap_before_assignment_side_effects ... ok
+test aggregate_examples_and_sibling_modules ... ok
+test standalone_hello_and_fibonacci ... ok
+test branches_loops_mutation_and_early_returns ... ok
+test dynamic_arithmetic_traps_preserve_prior_output ... ok
+
+test result: ok. 18 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 17.68s
+
+     Running tests/verification.rs (target/release/deps/verification-6ecb35c82058adbf)
+
+running 10 tests
+test solver_free_export_replays_with_both_verdicts ... ok
+test sibling_contracts_survive_module_loading ... ok
+test modes_preserve_unannotated_programs_and_enforce_machine_safety ... ok
+test differential_i8_bounds_against_checked_rust ... ok
+test annotations_gate_every_executable_stage ... ok
+test paths_retain_short_circuit_state_and_call_returns ... ok
+test unsupported_reasoning_and_malformed_clauses_are_never_ignored ... ok
+test contracts_and_refinements_cover_each_boundary ... ok
+test mathematical_specs_and_machine_arithmetic_have_distinct_widths ... ok
+test bad_solver_responses_and_watchdog_block_compilation ... ok
+
+test result: ok. 10 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.69s
+
+     Running unittests src/lib.rs (target/release/deps/verum_codegen-49bd3ebddf5330a2)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running unittests src/lib.rs (target/release/deps/verum_diagnostics-847fce0f571fc9eb)
+
+running 3 tests
+test tests::spans_validate_utf8_endpoints_and_file_identity ... ok
+test tests::render_uses_scalar_columns_and_crlf_lines ... ok
+test tests::eof_after_final_line_break_points_to_next_line ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running unittests src/lib.rs (target/release/deps/verum_interpreter-22bd9eb4202395fa)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/execution.rs (target/release/deps/execution-f83fc714d1899f7c)
+
+running 17 tests
+test binary32_rounds_each_operation_and_binary64_preserves_more_digits ... ok
+test dynamic_overflow_is_checked_at_every_integer_width ... ok
+test compound_traps_report_the_exact_operator ... ok
+test floating_point_zero_and_nan_follow_ieee_comparisons ... ok
+test integer_extremes_and_radices_survive_calls ... ok
+test nested_loops_reinitialize_locals_and_recheck_the_condition ... ok
+test calls_and_operands_evaluate_once_in_source_order ... ok
+test no_entry_point_is_an_execution_error ... ok
+test primitive_values_and_utf8_output ... ok
+test returns_exit_loops_and_skip_fallthrough ... ok
+test write_failures_are_located_at_the_print_call ... ok
+test signed_division_truncates_toward_zero_and_remainder_follows_dividend ... ok
+test step_budget_includes_terminators_and_callee_steps ... ok
+test short_circuit_skips_effects_and_traps ... ok
+test direct_and_mutual_recursion_use_independent_frames ... ok
+test depth_guard_includes_the_entry_frame ... ok
+test dynamic_i8_results_match_a_wider_integer_model ... ok
+
+test result: ok. 17 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.07s
+
+     Running unittests src/lib.rs (target/release/deps/verum_lexer-29349768adc414ad)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/lexer.rs (target/release/deps/lexer-a685567a38e5ae2d)
+
+running 14 tests
+test decimals_exponents_and_field_dots ... ok
+test empty_and_trivia_only_inputs_have_one_empty_eof ... ok
+test invalid_characters_are_consumed_one_scalar_at_a_time ... ok
+test invalid_escapes_do_not_create_string_tokens ... ok
+test keywords_booleans_and_identifiers_are_whole_words ... ok
+test malformed_numbers_are_single_diagnostics_and_recover ... ok
+test operators_match_the_longest_supported_spelling ... ok
+test strings_decode_escapes_and_preserve_raw_spans ... ok
+test comments_handle_nesting_division_and_unicode_line_endings ... ok
+test strings_recover_on_line_breaks_or_eof ... ok
+test integers_keep_spelling_and_defer_machine_range_checks ... ok
+test unicode_identifiers_retain_the_original_bytes ... ok
+test unterminated_comment_points_at_open_delimiter ... ok
+test generated_inputs_preserve_progress_spans_and_determinism ... ok
+
+test result: ok. 14 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+     Running unittests src/lib.rs (target/release/deps/verum_mir-64e24e575e92a0d8)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/lowering.rs (target/release/deps/lowering-5dc07a1a887ce3ed)
+
+running 5 tests
+test loop_and_short_circuit_edges_are_explicit_and_reachable ... ok
+test parameters_and_shadowed_bindings_have_distinct_typed_slots ... ok
+test literal_control_flow_does_not_fabricate_non_unit_fallthrough ... ok
+test grouped_signed_minimum_never_materializes_out_of_range ... ok
+test dumps_are_deterministic_after_frontend_data_is_dropped ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running unittests src/lib.rs (target/release/deps/verum_parser-28438c418859cd47)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/parser.rs (target/release/deps/parser-9b9a13ab4e849eb3)
+
+running 19 tests
+test bindings_and_assignment_forms ... ok
+test empty_sources_blocks_and_future_semantic_errors_are_syntactically_valid ... ok
+test invalid_diagnostics_and_recovered_tree_snapshot ... ok
+test lexical_errors_block_recovered_token_streams ... ok
+test literal_spelling_survives_and_strings_are_decoded ... ok
+test malformed_aggregate_syntax_and_deep_types_are_bounded ... ok
+test comparison_operator_mapping ... ok
+test accepted_nesting_boundary_can_be_printed_and_dropped ... ok
+test new_syntax_preserves_nested_members_and_match_arms ... ok
+test pratt_binding_power_and_left_association ... ok
+test program_spans_include_trivia_and_operator_spans_are_exact ... ok
+test recovery_keeps_following_statements_and_functions ... ok
+test rejects_unsupported_or_malformed_constructs ... ok
+test type_arguments_do_not_consume_comparisons ... ok
+test unexpected_eof_has_a_valid_empty_span ... ok
+test valid_tree_snapshots ... ok
+test every_utf8_prefix_of_valid_input_is_safe_to_parse ... ok
+test excessive_recursion_or_tree_height_returns_a_diagnostic ... ok
+test deterministic_token_fuzz_cases_recover_with_valid_spans ... ok
+
+test result: ok. 19 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.03s
+
+     Running unittests src/lib.rs (target/release/deps/verum_runtime-f0872e5d901ae84f)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running unittests src/lib.rs (target/release/deps/verum_types-69f9207f45bc522e)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/semantics.rs (target/release/deps/semantics-c68e5ada982331a3)
+
+running 21 tests
+test erroneous_frontend_results_never_produce_typed_programs ... ok
+test diagnostics_are_ordered_deterministic_and_use_utf8_ranges ... ok
+test float_literal_checks_use_inferred_precision ... ok
+test deep_valid_parser_input_survives_all_semantic_passes ... ok
+test differing_concrete_types_do_not_coerce ... ok
+test immutable_parameters_and_repeated_writes_are_rejected ... ok
+test direct_forward_recursive_and_mutual_calls_resolve_by_index ... ok
+test division_and_remainder_truncate_toward_zero ... ok
+test branch_joins_require_definite_initialization_on_live_paths ... ok
+test literal_unification_propagates_later_context_through_aliases ... ok
+test entry_and_call_signatures ... ok
+test checked_integer_intermediates_cannot_wrap ... ok
+test loops_include_zero_iterations_and_repeated_immutable_writes ... ok
+test names_and_call_targets_are_checked ... ok
+test operators_have_primitive_domains_and_boolean_results ... ok
+test stable_local_ids_distinguish_shadowing_and_initializer_scope ... ok
+test previous_examples_check_without_rewriting_source ... ok
+test scope_leaks_self_reference_and_duplicates_are_errors ... ok
+test returns_and_termination_of_control_flow ... ok
+test primitive_boundaries_and_narrowing ... ok
+test generated_i8_arithmetic_matches_checked_rust_operations ... ok
+
+test result: ok. 21 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.05s
+
+     Running tests/values.rs (target/release/deps/values-29208a9eeefd99b7)
+
+running 6 tests
+test module_imports_do_not_leak_across_scopes ... ok
+test specialization_deduplicates_and_substitutes_nested_calls ... ok
+test arrays_enforce_lengths_initialization_indices_and_mutability ... ok
+test field_names_layout_and_generic_arity ... ok
+test exhaustive_arms_reject_wrong_tags_arities_and_result_types ... ok
+test generic_bodies_are_checked_even_without_callers ... ok
+
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running unittests src/lib.rs (target/release/deps/verum_verify-05de0b8c50d4e978)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+   Doc-tests verum_ast
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+   Doc-tests verum_codegen
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+   Doc-tests verum_diagnostics
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+   Doc-tests verum_interpreter
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+   Doc-tests verum_lexer
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+   Doc-tests verum_mir
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+   Doc-tests verum_parser
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+   Doc-tests verum_types
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+   Doc-tests verum_verify
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+$ ./target/debug/verum --version
+verum 0.3.0-alpha.1
+$ ./target/debug/verum --help
+Verum — a proof-oriented programming language
+
+Usage: verum [COMMAND]
+
+Commands:
+  tokens     Print tokens and UTF-8 byte ranges for a Verum source file
+  ast        Parse a Verum source file and print its abstract syntax tree
+  verify     Prove contracts and machine safety with Z3
+  emit-smt   Export verification conditions as replayable SMT-LIB
+  check      Check names, types, initialization and control flow in a Verum file
+  mir        Print the typed control-flow graph of a checked Verum file
+  build      Build a native executable for this host
+  emit-llvm  Print verified LLVM IR for a Verum program
+  run        Execute a checked Verum file with the MIR interpreter
+
+Options:
+  -h, --help     Print help
+  -V, --version  Print version
+
+Prove it. Compile it. Run it.
+$ ./target/debug/verum tokens examples/hello_world/main.vrm
+0..2  Fn
+3..7  Identifier  "main"
+7..8  LeftParen
+8..9  RightParen
+10..11  LeftBrace
+16..23  Identifier  "println"
+23..24  LeftParen
+24..39  String("Hello, Verum!")
+39..40  RightParen
+40..41  Semicolon
+42..43  RightBrace
+44..44  Eof
+$ ./target/debug/verum ast examples/hello_world/main.vrm
+Program  @0..44
+  Function main  @0..43
+    Block  @10..43
+      ExprStmt  @16..41
+        Call  @16..40
+          Name println  @16..23
+          String "Hello, Verum!"  @24..39
+$ ./target/debug/verum check examples/fibonacci/main.vrm
+Checked examples/fibonacci/main.vrm
+$ ./target/debug/verum mir examples/fibonacci/main.vrm
+fn fib(%0: i64) -> i64 {
+  %1: i64
+  %2: bool
+  %3: i64
+  %4: i64
+  %5: i64
+  %6: i64
+  %7: i64
+  %8: i64
+  %9: i64
+  bb0:
+    %1 = const Int(1)  @36..37
+    %2 = LessEqual %0, %1  @33..35
+    branch %2, bb1, bb2
+  bb1:
+    return %0
+  bb2:
+    %3 = const Int(1)  @84..85
+    %4 = Subtract %0, %3  @82..83
+    %5 = call fib(%4)  @76..86
+    %6 = const Int(2)  @97..98
+    %7 = Subtract %0, %6  @95..96
+    %8 = call fib(%7)  @89..99
+    %9 = Add %5, %8  @87..88
+    return %9
+}
+
+fn main() -> Unit {
+  %0: i64
+  %1: i64
+  %2: Unit
+  bb0:
+    %0 = const Int(10)  @132..134
+    %1 = call fib(%0)  @128..135
+    %2 = call println(%1)  @120..136
+    return
+}
+$ ./target/debug/verum run examples/fibonacci/main.vrm
+55
+
+CLI comparisons after changes (debug/release stdout, stderr and status)
+match 0 tokens examples/hello_world/main.vrm
+match 0 ast examples/hello_world/main.vrm
+match 0 mir examples/hello_world/main.vrm
+match 0 ast examples/fibonacci/main.vrm
+match 0 mir examples/fibonacci/main.vrm
+match 0 check examples/hello_world/main.vrm
+match 0 run examples/hello_world/main.vrm
+match 0 check examples/fibonacci/main.vrm
+match 0 run examples/fibonacci/main.vrm
+match 0 check examples/loops/main.vrm
+match 0 mir examples/loops/main.vrm
+match 0 run examples/loops/main.vrm
+match 0 check tests/compile_pass/flow.vrm
+match 0 mir tests/compile_pass/flow.vrm
+match 0 run tests/compile_pass/flow.vrm
+match 0 check crates/verum-parser/tests/fixtures/control.vrm
+match 0 mir crates/verum-parser/tests/fixtures/control.vrm
+match 0 run crates/verum-parser/tests/fixtures/control.vrm
+match 0 check crates/verum-lexer/tests/fixtures/mixed.vrm
+match 0 mir crates/verum-lexer/tests/fixtures/mixed.vrm
+match 1 run crates/verum-lexer/tests/fixtures/mixed.vrm
+match 0 check tests/runtime/divide_by_zero.vrm
+match 0 mir tests/runtime/divide_by_zero.vrm
+match 1 run tests/runtime/divide_by_zero.vrm
+match 0 check tests/runtime/overflow.vrm
+match 0 mir tests/runtime/overflow.vrm
+match 1 run tests/runtime/overflow.vrm
+match 1 check tests/compile_fail/arithmetic.vrm
+match 1 mir tests/compile_fail/arithmetic.vrm
+match 1 run tests/compile_fail/arithmetic.vrm
+match 1 check tests/compile_fail/flow.vrm
+match 1 mir tests/compile_fail/flow.vrm
+match 1 run tests/compile_fail/flow.vrm
+match 1 check tests/compile_fail/names.vrm
+match 1 mir tests/compile_fail/names.vrm
+match 1 run tests/compile_fail/names.vrm
+match 1 check tests/compile_fail/types.vrm
+match 1 mir tests/compile_fail/types.vrm
+match 1 run tests/compile_fail/types.vrm
+match 1 check crates/verum-lexer/tests/fixtures/invalid.vrm
+match 1 mir crates/verum-lexer/tests/fixtures/invalid.vrm
+match 1 run crates/verum-lexer/tests/fixtures/invalid.vrm
+match 1 check crates/verum-parser/tests/fixtures/invalid.vrm
+match 1 mir crates/verum-parser/tests/fixtures/invalid.vrm
+match 1 run crates/verum-parser/tests/fixtures/invalid.vrm
+match 1 run --max-steps 1 examples/fibonacci/main.vrm
+Phase 3 token stream, AST snapshots and four negative diagnostics unchanged.
+$ ./target/debug/verum run examples/values/main.vrm
+7 12
+42 Active
+4
+zero divisor
+$ ./target/debug/verum run examples/modules/main.vrm
+7 14
+$ ./target/debug/verum check tests/phase6/immutable.vrm
+[E0220] Error: update requires a mutable local
+   ╭─[ tests/phase6/immutable.vrm:4:5 ]
+   │
+ 4 │     p.x = 3;
+   │     ┬
+   │     ╰── use let mut on the root binding
+───╯
+exit status 1
+$ ./target/debug/verum check tests/phase6/import.vrm
+[E0250] Error: unknown import 'numeric::missing'
+   ╭─[ tests/phase6/import.vrm:2:5 ]
+   │
+ 2 │ use numeric::missing;
+   │     ────────┬───────
+   │             ╰───────── import a declared module item
+───╯
+exit status 1
+$ ./target/debug/verum check tests/phase6/non_exhaustive.vrm
+[E0246] Error: non-exhaustive match, missing Yellow
+   ╭─[ tests/phase6/non_exhaustive.vrm:3:5 ]
+   │
+ 3 │     match s { Light::Red => true, Light::Green => false }
+   │     ──────────────────────────┬──────────────────────────
+   │                               ╰──────────────────────────── check the declared type, members and type arguments
+───╯
+exit status 1
+$ ./target/debug/verum check tests/phase6/recursive.vrm
+[E0242] Error: recursive or excessive value layout 'Loop'
+   ╭─[ tests/phase6/recursive.vrm:1:22 ]
+   │
+ 1 │ struct Loop { again: Loop }
+   │                      ──┬─
+   │                        ╰─── use finite, nonrecursive fields
+───╯
+exit status 1
+$ ./target/debug/verum check tests/phase6/types.vrm
+[E0210] Error: type mismatch: expected i32, found String
+   ╭─[ tests/phase6/types.vrm:3:38 ]
+   │
+ 3 │     let a: Item<i32> = Item { value: "wrong" };
+   │                                      ───┬───
+   │                                         ╰───── use a value of the expected type
+───╯
+exit status 1
+$ ./target/debug/verum check tests/verification_fail/positive.vrm
+[E0401] Error: refinement: Disproven (counterexample: value = -1)
+   ╭─[ tests/verification_fail/positive.vrm:4:9 ]
+   │
+ 4 │     let x: Positive = -1;
+   │         ┬
+   │         ╰── check the predicate, path conditions and verification limits
+───╯
+exit status 1
+$ ./target/debug/verum check tests/verification_pass/positive.vrm
+Checked tests/verification_pass/positive.vrm
+$ ./target/debug/verum ast tests/verification_pass/positive.vrm
+Program  @0..77
+  Refinement Positive: i64  @5..13
+    Binary Greater  @26..34
+      Name self  @26..30
+      Integer 0  @33..34
+  Function main  @37..76
+    Block  @47..76
+      Let x  @53..74
+        Type Positive  @60..68
+        Integer 42  @71..73
+$ ./target/debug/verum emit-smt tests/verification_pass/positive.vrm
+(set-logic QF_BV)
+(define-fun t0 () Bool true)
+(define-fun t1 () (_ BitVec 64) (_ bv42 64))
+(define-fun t2 () (_ BitVec 1) (_ bv0 1))
+(define-fun t3 () (_ BitVec 64) ((_ sign_extend 63) t2))
+(define-fun t4 () Bool (bvsgt t1 t3))
+(define-fun t5 () Bool (and t0 t4))
+(push 1)
+; refinement file 0 bytes 57..58
+(assert t0)
+(assert (not t4))
+(check-sat)
+(pop 1)
+(reset)
+$ ./target/debug/verum verify examples/verified_arithmetic/main.vrm
+Verified examples/verified_arithmetic/main.vrm (13 obligations proven)
+$ ./target/debug/verum run examples/verified_arithmetic/main.vrm
+42 5
+$ ./scripts/check-native.sh
+    Finished `release` profile [optimized] target(s) in 0.06s
+Built target/verum/phase6/debug/hello_world
+target/verum/phase6/debug/hello_world: Mach-O 64-bit executable arm64
+Hello, Verum!
+  422792 target/verum/phase6/debug/hello_world
+Built target/verum/phase6/debug/fibonacci
+target/verum/phase6/debug/fibonacci: Mach-O 64-bit executable arm64
+55
+  442056 target/verum/phase6/debug/fibonacci
+Built target/verum/phase6/debug/loops
+target/verum/phase6/debug/loops: Mach-O 64-bit executable arm64
+1 1 odd
+2 3 odd
+3 6 even
+4 10 even
+5 15 odd
+  442152 target/verum/phase6/debug/loops
+Built target/verum/phase6/debug/values
+target/verum/phase6/debug/values: Mach-O 64-bit executable arm64
+7 12
+42 Active
+4
+zero divisor
+  442232 target/verum/phase6/debug/values
+Built target/verum/phase6/debug/modules
+target/verum/phase6/debug/modules: Mach-O 64-bit executable arm64
+7 14
+  442120 target/verum/phase6/debug/modules
+Built target/verum/phase6/debug/overflow
+[E0301] Error: integer overflow at bytes 41..42
+Built target/verum/phase6/debug/divide_by_zero
+4
+[E0302] Error: integer division or remainder by zero at bytes 54..55
+Built target/verum/phase6/debug/bounds
+30
+[E0306] Error: array index out of bounds at bytes 51..52
+Built target/verum/phase6/release/hello_world
+target/verum/phase6/release/hello_world: Mach-O 64-bit executable arm64
+Hello, Verum!
+  422792 target/verum/phase6/release/hello_world
+Built target/verum/phase6/release/fibonacci
+target/verum/phase6/release/fibonacci: Mach-O 64-bit executable arm64
+55
+  442040 target/verum/phase6/release/fibonacci
+Built target/verum/phase6/release/loops
+target/verum/phase6/release/loops: Mach-O 64-bit executable arm64
+1 1 odd
+2 3 odd
+3 6 even
+4 10 even
+5 15 odd
+  440168 target/verum/phase6/release/loops
+Built target/verum/phase6/release/values
+target/verum/phase6/release/values: Mach-O 64-bit executable arm64
+7 12
+42 Active
+4
+zero divisor
+  440168 target/verum/phase6/release/values
+Built target/verum/phase6/release/modules
+target/verum/phase6/release/modules: Mach-O 64-bit executable arm64
+7 14
+  440136 target/verum/phase6/release/modules
+Built target/verum/phase6/release/overflow
+[E0301] Error: integer overflow at bytes 41..42
+Built target/verum/phase6/release/divide_by_zero
+4
+[E0302] Error: integer division or remainder by zero at bytes 54..55
+Built target/verum/phase6/release/bounds
+30
+[E0306] Error: array index out of bounds at bytes 51..52
+$ ./scripts/check-verification.sh
+Z3 version 4.15.1 - 64 bit
+    Finished `release` profile [optimized] target(s) in 0.05s
+Verified tests/verification_pass/paths.vrm (12 obligations proven)
+Verified tests/verification_pass/positive.vrm (1 obligation proven)
+Verified examples/verified_arithmetic/main.vrm (13 obligations proven)
+[E0401] Error: division by zero: Disproven (counterexample: a = 0, b = 0)
+[E0401] Error: signed division overflow: Disproven (counterexample: a = -2147483648, b = -1)
+[E0401] Error: integer overflow: Disproven (counterexample: x = 127, right = 1)
+[E0401] Error: refinement: Disproven (counterexample: value = -1)
+[E0401] Error: postcondition: Disproven (counterexample: x = 0)
+[E0401] Error: precondition: Disproven (counterexample: balance = 3, amount = 4)
+[E0400] Error: verification: Unsupported (cyclic control flow)
+[E0401] Error: array bounds: Disproven (counterexample: a[0] = 0, a[1] = 0, a[2] = 0, i = 3)
+[E0401] Error: array bounds: Disproven (counterexample: index = 3)
+Built target/verum/phase7/debug
+42 5
+Built target/verum/phase7/release
+42 5
+$ /opt/homebrew/opt/llvm@20/bin/opt -passes=verify -disable-output target/verum/phase7/debug.ll
+$ file target/verum/phase7/debug
+target/verum/phase7/debug: Mach-O 64-bit executable arm64
+$ otool -L target/verum/phase7/debug
+target/verum/phase7/debug:
+	/usr/lib/libSystem.B.dylib (compatibility version 1.0.0, current version 1356.0.0)
+$ /opt/homebrew/opt/llvm@20/bin/opt -passes=verify -disable-output target/verum/phase7/release.ll
+$ file target/verum/phase7/release
+target/verum/phase7/release: Mach-O 64-bit executable arm64
+$ otool -L target/verum/phase7/release
+target/verum/phase7/release:
+	/usr/lib/libSystem.B.dylib (compatibility version 1.0.0, current version 1356.0.0)
+$ python3 target/phase7-timing.py
+./target/release/verum verify examples/verified_arithmetic/main.vrm 20 processes after one warmup, wall ms (including Z3)
+min 86.36 median 91.32 max 105.10
+
+Clean GitHub clone in temporary directory (summary)
+$ git clone --quiet --depth=1 https://github.com/kevingomez93/verum.git
+$ cd verum
+$ git rev-parse HEAD
+$ test -f Cargo.toml && test ! -d verum
+$ CARGO_NET_OFFLINE=true ./scripts/check.sh
+$ ./target/debug/verum verify examples/verified_arithmetic/main.vrm
+$ ./target/debug/verum run examples/verified_arithmetic/main.vrm
+66721de208bf890cf677fc9696c5d293c0e36d1b
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+test result: ok. 22 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.86s
+test result: ok. 18 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 18.84s
+test result: ok. 10 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.68s
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+test result: ok. 17 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.41s
+test result: ok. 14 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.09s
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+test result: ok. 19 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.13s
+test result: ok. 21 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.31s
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+Verified examples/verified_arithmetic/main.vrm (13 obligations proven)
+42 5

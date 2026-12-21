@@ -2,11 +2,13 @@
 
 ## Current assurance
 
-Phase 6 makes no formal verification claims. The CLI can display tokens, syntax and MIR, check root and sibling source files and interpret or compile typed graphs. A successful AST dump only establishes acceptance by the current parser. A successful check means the implemented name, type, flow and constant arithmetic checks found no errors. Input-dependent arithmetic can still fail. Contracts and termination proofs are unavailable. Recovered trees are diagnostic artifacts and must never authorize compilation.
+Phase 7 checks the generated conditions for [the specified fragment](../../LANGUAGE_SPEC.md#progressive-verification). A successful `verify` with goals means Z3 returned unsat for every negated goal under its path assumptions. The claim is conditional on correct lowering, the logic model and trusted solver. An empty set of obligations is explicitly reported. An AST dump establishes only parser acceptance. Unannotated Standard programs can still trap. Recovered syntax never authorizes compilation.
 
 CLI behavior depends on the Rust 1.93.0 compiler, standard library and Cargo, the platform SDK, linker, loader, OS, hardware, and the dependency sources identified by `Cargo.lock`. The CLI depends on Clap 4.5.54, clap_builder 4.5.54, clap_lex 0.7.7 and anstyle 1.0.15. The frontend trusts the local lexer, source-span implementation, recursive descent and Pratt parser, AST representation, tree formatter, name resolver, type unifier, control-flow analysis and constant arithmetic checker, plus unicode-ident 1.0.27 for identifier classification. Rendering depends on Ariadne 0.5.1, unicode-width 0.1.14 and yansi 1.0.1. Criterion 0.7.0 and its development dependencies are outside the shipped binary. See `cargo tree --workspace -e normal --locked` for the active graph. rustup and the distribution channels are trusted during bootstrap. Formatting, linting, integration tests and host timing measurements supply engineering evidence only.
 
-The Z3 probe remains separate. There is no verifier, proof kernel, certificate reader, garbage collector or Lean model. All source-level obligations are currently unsupported.
+The verification boundary includes resolution of refinements, HIR-to-MIR lowering, the symbolic evaluator, term construction, SMT-LIB encoding, trusted `z3` on PATH (tested locally with 4.15.1), process status, timeout handling and response decoding. Model formatting affects diagnostics. Only the initial unsat response can establish a goal. The CLI rejects an unexpected response, diagnostic or failing process. Export needs no solver and supplies no proof. This version has no independent proof kernel or certificates.
+
+For each function, parameter refinements and preconditions describe the assumed domain. Contradictory assumptions can give vacuous implications. Every compiled direct call checks the actuals. Entry preconditions are required for `main`. There is no external input API. Future boundary values require runtime validation. Value copies and immutable parameters rule out aliasing in this fragment. Only acyclic MIR and nonrecursive calls are covered. Safety of console output, external effects, resource availability, termination of arbitrary source programs and correspondence to the native artifact are outside the claim. See [ADR 0009](../decisions/0009-refinements.md).
 
 Static checking assumes the input is from the lexer and parser for immutable source snapshots, with unique file IDs and node spans within each side table. The checker relies on Rust checked integer operations, target-width bounds, float parsing and the declared static signature of `println`. The current flow rules assume no aliasing, no assignment expressions, no loop breaks and no mutable captures. Revisit the rules when introducing those features.
 
@@ -18,7 +20,7 @@ Native compilation additionally trusts the direct IR emitter, Inkwell 0.8.0, llv
 
 LLVM module verification checks IR structure. It cannot establish source equivalence, absence of poison, arithmetic correctness or runtime ABI safety. The interpreter/native comparison shares the frontend and lowering. Agreement cannot detect all shared defects. The dynamic 8-bit test uses wider arithmetic with explicit bounds and the static tests use checked Rust primitives. These are empirical checks only.
 
-## Intended modes
+## Implemented modes
 
 | Mode | Required behavior |
 | --- | --- |
@@ -26,13 +28,13 @@ LLVM module verification checks IR structure. It cannot establish source equival
 | Verified | Additionally discharge all required refinement and explicit contract obligations. Reject compilation if any remain unproven. |
 | Strict | Apply the declared verification policy to every operation in scope. Fail explicitly if coverage or reasoning is unsupported. |
 
-All modes validate external input at runtime before assigning refined types. Missing or unsupported obligations must never disappear during lowering.
+The unit is the selected scope. An annotation automatically strengthens Standard to Verified. Verified and Strict both check all supported operations in Phase 7. `verify` always selects the full policy. CLI execution, compilation and MIR output require all selected goals. Library consumers must enforce the same policy before using raw MIR. All modes preserve runtime checks.
 
-## Future evidence and failure handling
+## Evidence and failure handling
 
 - Each obligation has source provenance, assumptions, a precise goal and a result of **Proven**, **Disproven** (include a counterexample if available), **Unknown**, **Timeout** or **Unsupported**. Only Proven discharges an obligation. Solver errors, invalid responses and missing results fail closed.
 - Check satisfiability of path assumptions conjoined with the negated goal. Preserve machine widths through bit-vectors or explicit range and overflow conditions. Account for side effects, aliasing, loops and termination. Reject reasoning outside the supported fragment.
 - A solver-based source claim relies on the source semantics, frontend, obligation generator, SMT encoding, solver and result decoder. Record assumptions and versions. Independent proof checking requires a small kernel, validated rules and a binding to the exact artifact. A solver response alone supplies no independent certificate.
-- Source verification leaves erasure, MIR lowering, LLVM optimization, linking, runtime behavior and platform assumptions outside that claim. Track IR verification, translation validation and machine-code verification separately.
+- The current verification trusts MIR lowering. Erasure, LLVM optimization, linking, runtime behavior and platform assumptions require separate evidence. Track IR verification, translation validation and machine-code verification separately.
 - Separate a Lean heap model, an abstract collector, its Rust implementation and generated root handling. Each transition needs a refinement argument. Model proofs cover only their stated heap, root and concurrency assumptions. Revisit those assumptions for async and multiple mutators.
 - Never admit unfinished proofs into production. Keep the trusted logical fragment pure and terminating. Update this inventory with every new trust dependency and every change in claim scope.

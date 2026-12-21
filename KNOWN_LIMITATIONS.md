@@ -1,14 +1,19 @@
 # Known limitations
 
-## Phase 6 · v0.2.0
+## Phase 7 · v0.3.0-alpha.1
 
-- Only `--help`, `--version`, `tokens <FILE>`, `ast <FILE>`, `check <FILE>`, `mir <FILE>`, `run [--max-steps N] <FILE>`, `emit-llvm [--release] <FILE>` and `build [--release] [-o PATH] [FILE]` are supported. AST output confirms syntax only. Static checks do not execute programs, verify contracts or prove runtime safety. Execution uses the reference interpreter or a native host executable. There is no package manager or verifier.
+- The verified scope covers the entire compilation unit. An unrelated unsupported function can prevent verification of an annotated program. Explicit Verified and Strict currently enforce the same safety checks. Unannotated Standard supports the wider executable language.
+- The verifier supports loop-free MIR with direct, nonrecursive functions over integer and boolean values and flat arrays of 1–256 scalars. Generic functions, non-array aggregate operations, floating-point and string operations, proof functions, invariants and termination arguments are unsupported. Predicates exclude calls, division, remainder and array reads. Scalar aliases are restricted to root bindings, parameters and results.
+- Per-function analysis limits include 512 scalar inputs, 2,048 slots per frame, 32 frames, 64 pending paths, 16,384 steps, 32,768 graph nodes and 1,024 goals. Path growth is exponential in the worst case. The compiler rejects excessive analyses as Unsupported. Exact predicate arithmetic is limited to 512 bits.
+- Z3 is external and trusted. The time budget applies per goal, including process overhead. A second query retrieves values after sat when possible. No total verification deadline is imposed. A missing solver, malformed answer or timeout cannot authorize a required goal. A contradictory function domain can give vacuous proofs. Check domain feasibility separately.
+
+- See `verum --help` for commands. AST output confirms syntax only. Execution uses the reference interpreter or a native host executable. There is no package manager.
 - One compilation unit consists of a root file and explicitly declared sibling or inline modules. Imports name one function or data type. Nested modules, visibility controls, reexports and package lookup are unsupported. Calls must name functions or constructors. First-class functions and casts are unsupported. `run`, `emit-llvm` and `build` require `main`. The sole built-in function is `println`. There is no input API.
 - The interpreter caps the stack at 4,096 frames including `main`. Each frame allocates space for all local and temporary slots. There is no tail-call optimization, memory quota or output quota. Use `--max-steps` to bound MIR operations. By default there is no step limit. The interpreter provides no sandbox.
 - Initialization analysis accounts for control flow and literal boolean conditions. It does not solve predicates or infer correlations between separate conditions. It can reject programs whose safety needs such reasoning. All branches and operands receive static checks.
 - Static evaluation covers integer constant subexpressions and immutable constant initializers. Dynamic integer checks trap at execution time. Float operations may produce infinities or NaNs. NaN payloads and native representations are unspecified.
 - Resolution errors stop dependent checks. Type errors prevent constant arithmetic checks. Correct earlier diagnostics and rerun to surface any remaining errors.
-- The [grammar](docs/language/grammar.ebnf) supports flat variant patterns with payload bindings, boolean patterns and wildcards. No nested patterns, guards, destructuring declarations, arbitrary tail expressions or contracts. A final match without a semicolon returns its value.
+- The [grammar](docs/language/grammar.ebnf) supports flat variant patterns with payload bindings, boolean patterns and wildcards. No nested patterns, guards, destructuring declarations, arbitrary tail expressions or loop contracts. A final match without a semicolon returns its value.
 - Generic parameters have no trait bounds or overloaded operations. Inference uses result context and arguments in source order. Add explicit type arguments or annotations when inference lacks information. Only primitive values support equality and printable primitives exclude Unit.
 - Arrays have fixed length and i32 indices. Structs and enums require nonempty declarations and finite inline layouts. There are no source references, managed objects, slicing or user-defined memory layouts. Layout depth is capped at 48, the size estimate at 65,536 scalar slots and the layout table at 16,384 entries. Specialization stops when adding an instance would exceed the number of source functions plus 1,024.
 - Statement nesting, recursive expression parsing and tree height are each limited to 64. Deep inputs yield E0106. Syntax recovery is best effort and may skip malformed regions or generate secondary diagnostics.
@@ -17,8 +22,8 @@
 - Token, AST and MIR dumps are intended for debugging. Their text formats may evolve. Whitespace and comments remain available in source gaps and have no tokens.
 - Native targets are host-only. There is no cross-compilation, debug symbol generation or external library ABI for Verum functions. Native recursion uses the system stack. Deep recursion and large frames can exhaust it. Native programs have no step budget. Arithmetic traps report a code and operator byte range. Console I/O failures can depend on OS signal behavior.
 - The compiler embeds a Rust static archive and needs shared LLVM 20.1. A native build also needs `cc` and a writable output directory. The generated binary depends on the host OS libraries. Literal string equality relies on interning within a single LLVM module.
-- LLVM verification checks IR structure. Both execution paths share lowering and can share defects. The Z3 probe handled two small queries. No compiler correctness or proof-checking claim follows.
-- Lean, Lake and elan were unavailable on PATH. No formal project or proofs exist.
+- LLVM verification checks IR structure. Both execution paths share lowering and can share defects. The Z3 results concern the modeled conditions only. There is no independent proof checking or compiler correctness proof.
+- Lean, Lake and elan were unavailable on PATH. No Lean project exists.
 - Only macOS arm64 was exercised. Linux x86_64 and ARM64 setup remains untested. Windows is a future target.
 - Offline development requires the [local toolchain](docs/environment.md) and locked Cargo dependencies. The compiler is built locally and is not installed on PATH.
-- No CI provider or remote was configured in the parent repository. Run `./scripts/check.sh` locally.
+- The GitHub workflow covers macOS. Run `./scripts/check.sh`, `./scripts/check-native.sh` and `./scripts/check-verification.sh` locally.

@@ -1,6 +1,6 @@
 # Verum language specification · initial draft
 
-**Status** — v0.2.0 implements Phase 6, including typed value aggregates, generics, modules, reference execution and native compilation. Formal verification remains a design target. The [project brief](docs/PROJECT_BRIEF.txt) preserves the larger collection of examples. The [EBNF grammar](docs/language/grammar.ebnf) specifies the parser's accepted forms.
+**Status** — v0.3.0-alpha.1 implements Phase 7, including scalar refinements, contracts and automatic safety verification for a loop-free fragment. The [project brief](docs/PROJECT_BRIEF.txt) preserves the larger collection of examples. The [EBNF grammar](docs/language/grammar.ebnf) specifies the parser's accepted forms.
 
 ## Lexical rules · implemented
 
@@ -48,13 +48,13 @@ Choose the longest supported spelling at each position. Comment openers take pri
 
 ## Syntax · implemented
 
-A source file contains functions, data declarations, modules and imports. Parameters require type annotations. A return type after `->` is optional. Parameter and argument lists allow trailing commas. Empty blocks are valid. No entry point is required to parse a file.
+A source file contains functions, data declarations, refinements, modules and imports. Parameters require type annotations. A return type after `->` is optional. Parameter and argument lists allow trailing commas. Empty blocks are valid. No entry point is required to parse a file.
 
 - Bindings start with `let`, optional `mut` and an identifier. Supply a type, an initializer, or both. A type without an initializer is valid syntax. Definite initialization is checked by `verum check`.
 - A variable, field or indexed element can be assigned with `=`, `+=`, `-=`, `*=`, `/=` or `%=`. Assignments are statements. Bindings, assignments, expression statements and `return` require a semicolon. A return may omit the value.
 - A standalone block, `if`, `else if`, `else` and `while` use braces. Conditions need no outer parentheses. A final `match` expression without a semicolon is shorthand for returning its value. Other expressions require a semicolon.
 - Calls accept an expression as the callee, allowing `f()(x)` syntactically. Grouping parentheses survive as explicit nodes. The parser retains raw number spellings and decoded strings.
-- A type is a primitive, a type parameter, a qualified or local data type with optional type arguments, or an array type. Contracts remain outside this grammar.
+- A type is a primitive, a type parameter, a qualified or local data type with optional type arguments, or an array type. Root scalar annotations also accept refinement names. A function signature may end with zero or more `requires` expressions followed by zero or more `ensures` expressions.
 
 ### Expression precedence
 
@@ -221,7 +221,7 @@ The frame limit and optional `run --max-steps N` are interpreter safeguards. The
 - No numeric conversions are available in this grammar. An annotation constrains an unspecialized literal and cannot convert an already typed value. Different widths, signedness or numeric classes require a matching source type. Future explicit integer conversions must preserve the mathematical value exactly or fail on range error. Wrapping, saturation, truncation and implicit narrowing are excluded.
 - Check addition, subtraction, multiplication and negation for overflow. Integer division truncates toward zero. The remainder has the dividend's sign when nonzero. Division and remainder reject zero divisors and the signed minimum paired with −1.
 - Integer constant checking covers literals, parentheses, unary signs, arithmetic subexpressions and constant initializers of immutable locals. Validate each intermediate against its inferred width. Reject a known zero divisor even with a dynamic numerator or compound assignment. For example, `let x: i8 = 127 + 1 - 1;` fails on the addition. Mutable reads, delayed assignments, parameters and calls remain dynamic.
-- Dynamic integer violations must trap before an invalid operation in both debug and release execution. The checker cannot establish the absence of dynamic overflow or zero divisors. Both execution paths enforce these checks on dynamic integer operations, including compound assignments. No proof-based check elimination exists.
+- Dynamic integer violations must trap before an invalid operation in both debug and release execution. The constant checker leaves input-dependent arithmetic to execution and, when selected, verification. Both execution paths enforce these checks on dynamic integer operations, including compound assignments. No proof-based check elimination exists.
 - Decimal float literals use the selected Rust primitive parser at the inferred width, allowing finite rounding and underflow to zero. Both execution paths use IEEE 754 binary32 or binary64 at the inferred width, rounding each operation separately to nearest with ties to even. Float division by zero and overflow follow floating-point rules and can produce infinities or NaN. Ordered comparisons with NaN and equality with NaN are false. Inequality with NaN is true. Positive and negative zero compare equal. NaN payloads are unspecified.
 
 ### Semantic diagnostics
@@ -258,7 +258,21 @@ fn withdraw(balance: Money, amount: Money) -> Money
 }
 ```
 
-A refinement narrows the values of a base type. A caller must establish preconditions. Implementations must establish postconditions on every normal return. External data requires runtime validation before it can acquire a refined type. Specification integers can be mathematical. Obligations over machine arithmetic must preserve finite bounds. [Verification modes](docs/verification/TRUSTED_COMPUTING_BASE.md) define the intended failure policy.
+### Refinements and predicates
+
+A root declaration `type P = T where predicate;` restricts an integer or boolean primitive `T`. The predicate binds `self` to a value of `T` and must have boolean type. The compiler validates even unused predicates. Refinements can annotate root function parameters, results and local bindings directly. Nested refined elements, fields, type arguments, generic verified functions and refinement declarations in modules are unsupported. A refined value uses its base representation. Ordinary inference operates on base types.
+
+Every initialization and assignment to a refined local must satisfy its predicate. This includes delayed initialization and compound assignment. A caller must establish all parameter refinements and preconditions. Each normal return must satisfy the declared result refinement and all postconditions. Clauses are conjunctive. They may refer to immutable scalar parameters, plus `result` for a scalar return in `ensures`. A parameter named `result` conflicts with that binding. The verifier assumes the declared input domain when checking a function in isolation. An empty domain can make a conditional contract vacuously true. Every call must still prove entry conditions. The compiler proves any `main` precondition at program entry. Future external data must be validated at runtime before acquiring a refined type.
+
+Predicates support grouping, booleans, integer literals with magnitude up to 2^127 − 1, integer `T::MIN` and `T::MAX`, unary signs, `!`, `+`, `-`, `*`, comparisons, equality, `&&` and `||`. Arithmetic in predicates has mathematical integer meaning. Exact intermediate widths above 512 bits are unsupported. Division, remainder, calls, indexing and side effects in predicates are unsupported.
+
+### Execution model and CLI policy
+
+Executable arithmetic keeps the declared signedness and 8, 16, 32 or 64 bits. The verifier checks representability before narrowing, nonzero divisors, the signed minimum divided or reduced modulo −1, and `0 <= index < length` at every array access. It follows branch conditions and short-circuit paths, tracks local mutation, and symbolically executes direct calls. It models flat, nonempty arrays of up to 256 scalars by value. Scalar `println` arguments are evaluated. Output and I/O success are outside the proof. Recursion, cyclic MIR, strings, floats and general aggregates in executed operations are unsupported. Runtime guards remain enabled.
+
+`verum verify [FILE]` defaults to `main.vrm`. It checks all functions in the unit, including uncalled functions. `verum emit-smt <FILE>` exports the same obligations without invoking Z3. On `check`, `mir`, `run`, `build` and `emit-llvm`, `--mode standard` is the default. Any refinement declaration or contract selects mandatory verification for the whole unit, even in Standard. Explicit `--mode verified` and `--mode strict` both apply the full Phase 7 policy. No mode bypasses annotations. `tokens` and `ast` inspect syntax only.
+
+A goal is Proven only when Z3 reports unsatisfiability of the path assumptions and the negated goal. The CLI reports E0400 Unsupported, E0401 Disproven with available counterexample values, E0402 Unknown for inconclusive answers or solver errors, and E0403 Timeout. Each rejects compilation. `--timeout-ms` accepts 1 through 600000 and defaults to 5000 per obligation. See the [verification policy](docs/verification/TRUSTED_COMPUTING_BASE.md).
 
 ## Later extensions and exclusions
 

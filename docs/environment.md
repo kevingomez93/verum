@@ -1,6 +1,6 @@
 # Development environment
 
-## Workspace setup through Phase 6
+## Workspace setup through Phase 7
 
 Check `uname -sm`, `cc --version`, `rustup show`, `rustc -Vv` and `cargo -V` first. Skip installation steps for tools already available.
 
@@ -16,6 +16,10 @@ Use a native GNU toolchain and development headers. On Debian or Ubuntu, install
 sudo apt-get update
 sudo apt-get install build-essential ca-certificates curl
 ```
+
+### Z3 for verification and tests
+
+Use `brew install z3` on macOS or install the distribution's `z3` executable on Linux. Confirm `z3 -version` on the PATH used to run the CLI. The local run used Z3 4.15.1. Cargo locks the Rust graph. Z3 is an external tool, with no link dependency. Building the CLI, checking ordinary unannotated programs and exporting SMT-LIB work without Z3. Full tests exercise real solver responses and need Z3.
 
 ### LLVM and system linker
 
@@ -64,6 +68,8 @@ Phase 5 adds the LLVM backend and native Rust static library. Refresh the depend
 
 Phase 6 updates all ten packages to 0.2.0 and keeps the toolchain and dependency set. Run `./target/debug/verum run examples/values/main.vrm` and `./target/debug/verum run examples/modules/main.vrm`. Sibling files are resolved relative to the root source path. The native check covers all five example programs and three runtime traps. To measure object emission for the values example, run `cargo bench --frozen -p verum-codegen --bench emit -- object/values --measurement-time 5 --sample-size 50`.
 
+Phase 7 adds `verum-verify` using workspace dependencies. From the repository root run `CARGO_NET_OFFLINE=true ./scripts/check-verification.sh`. This checks positive and negative examples, an independent SMT replay, the interpreter, and both native profiles. The release executable, IR and queries are under `target/verum/phase7`.
+
 ## Inspection on 2026-12-21
 
 | Component | Observed on the development host |
@@ -77,11 +83,11 @@ Phase 6 updates all ten packages to 0.2.0 and keeps the toolchain and dependency
 | Formal tools | `lean`, `lake` and `elan` absent from PATH |
 | Other tools | Git 2.44.0, Homebrew, Python 3.9.6 for timing |
 
-No system packages, global Rust defaults or shell profiles were changed. Cargo downloaded workspace and probe dependencies. The parent Git repository had no commits, remotes or CI configuration. `scripts/check.sh` provides the same checks locally and for future CI.
+No system packages, global Rust defaults or shell profiles were changed. Cargo downloaded workspace and probe dependencies. Phase 7 places Cargo.toml at repository root. The [GitHub Actions workflow](../.github/workflows/compiler.yml) runs the three local check scripts on macOS for compiler changes.
 
 ## Reproduce the optional compatibility checks
 
-These probes exercise the compiler's LLVM dependency and the planned solver in isolation. They are independent of CLI builds and tests. Use a shared LLVM 20.1.7 installation with development headers. On the inspected Mac, set `LLVM_SYS_201_PREFIX=/opt/homebrew/opt/llvm@20`. On Linux set it to the output of the matching `llvm-config-20 --prefix`. Check versions explicitly before using a different package build.
+These probes exercise the compiler's LLVM dependency and Z3 in isolation. They are independent of CLI builds and tests. Use a shared LLVM 20.1.7 installation with development headers. On the inspected Mac, set `LLVM_SYS_201_PREFIX=/opt/homebrew/opt/llvm@20`. On Linux set it to the output of the matching `llvm-config-20 --prefix`. Check versions explicitly before using a different package build.
 
 [Inkwell 0.8.0](https://docs.rs/crate/inkwell/0.8.0/features) supplies the `llvm20-1-force-dynamic` feature. [llvm-sys](https://docs.rs/crate/llvm-sys/201.0.0) maps the 201 series to LLVM 20.1 and supports selecting a local prefix. To retry the link and module check from this directory in a POSIX shell, set the prefix as above and run
 
@@ -137,4 +143,4 @@ z3 -in -smt2 <<'SMT'
 SMT
 ```
 
-The answers should be `sat` followed by `unsat`. Select and pin a Lean 4 toolchain when the first formal project is created. Recheck the LLVM version on new hosts and the solver version before integration.
+The answers should be `sat` followed by `unsat`. Select and pin a Lean 4 toolchain when the first formal project is created. Recheck the LLVM version on new hosts and the solver version before verification.

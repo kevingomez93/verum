@@ -2,7 +2,7 @@
 
 ## Implemented boundary
 
-Ten workspace crates implement the frontend, MIR, interpreter, native backend and runtime.
+Eleven workspace crates implement the frontend, MIR, verifier, interpreter, native backend and runtime.
 
 - `verum-diagnostics` owns `SourceFile`, `FileId`, validated `Span` values, structured errors and Ariadne rendering. `SourceFile::span` rejects invalid UTF-8 ranges. `SourceFile::slice` rejects a span from another file ID.
 - `verum-lexer` exposes `lex(&SourceFile) -> Lexed`. A forward-only cursor consumes at least one scalar per scan. The output contains ordered tokens with a single final EOF and a separate list of lexical errors. Spans preserve raw spellings, including escapes. Strings also carry decoded values. The lexer performs no I/O.
@@ -10,6 +10,7 @@ Ten workspace crates implement the frontend, MIR, interpreter, native backend an
 - `verum-parser` exposes `parse(&SourceFile, &Lexed) -> Parsed`. Pass the lexer result for the same snapshot, including EOF. The parser propagates lexical errors without parsing. Otherwise, recursive descent handles functions, blocks and statements. Pratt parsing groups expressions. A partial program can accompany errors for use in tools. Callers must check `errors`.
 - `verum-types` exposes `check(&Parsed) -> Result<TypedProgram, Vec<Diagnostic>>`. It rejects any recovered program with errors. A successful result borrows the syntax and stores definition IDs, signatures and local and expression types with substitutions for generic instances. See [ADR 0005](docs/decisions/0005-static-semantics.md).
 - `verum-mir` exposes `lower(&TypedProgram) -> Program`. The graph owns functions, local types, constants and source spans. Its text dump is a debugging view.
+- `verum-verify` consumes typed HIR and constructs the MIR it checks. It produces source-mapped conditions in a typed expression graph. A separate encoder writes SMT-LIB and a `Solver` implementation invokes Z3. See [ADR 0009](docs/decisions/0009-refinements.md).
 - `verum-interpreter` exposes `run(&Program, &mut impl Write, Option<u64>) -> Result<(), Diagnostic>`. It executes the graph and reports the first trap. It has no dependency on a native backend.
 - `verum-codegen` accepts the checked MIR graph. `emit` produces verified LLVM IR or native object bytes. `build` emits an object and links a host executable.
 - `verum-runtime` implements a small versioned C ABI in Rust. The compiler embeds a static archive to make native builds independent of installation paths.
@@ -42,7 +43,7 @@ An iterative dispatch loop maintains a vector of frames. A frame stores the curr
 
 ## Pipeline and planned stages
 
-A future `verum-compiler` driver will own source snapshots, target settings and compilation policy. It will invoke explicit stage functions and return artifacts and structured diagnostics. The CLI and language server will use the same driver. The first four rows and the stages from MIR through linking are implemented. The checked subset goes directly to MIR. The verification stages are planned.
+A future `verum-compiler` driver will own source snapshots, target settings and compilation policy. It will invoke explicit stage functions and return artifacts and structured diagnostics. The CLI and language server will use the same driver. The CLI currently drives all stages below except independent proof checking and erasure. It selects mandatory verification for annotations and explicit verification requests.
 
 | Stage | Input → output | Responsibility |
 | --- | --- | --- |
@@ -50,15 +51,19 @@ A future `verum-compiler` driver will own source snapshots, target settings and 
 | Recursive descent and Pratt parser | Tokens → AST | Retain source structure, parse expressions by binding power and recover at safe boundaries. |
 | Resolver and lowering | AST → HIR | Resolve names to stable definition IDs, expand surface syntax and preserve origins. |
 | Inference and checking | HIR → typed HIR | Unify local types, check signatures and control flow, record machine widths and effects. |
-| Refinements and contracts | Typed HIR → obligations | Derive path conditions and safety obligations using an independent logical representation. |
+| MIR lowering | Typed HIR → typed control-flow graph | Make evaluation order, short-circuit branches, calls, checks and exits explicit. |
+| Refinements and contracts | Typed HIR and MIR → obligations | Derive path conditions and safety obligations using an independent logical representation. |
 | Solver adapter | Obligations → per-obligation outcomes | Encode SMT-LIB 2, invoke Z3 with resource limits and decode models. No solver API in the type checker. |
 | Proof checking and erasure | Checked program and evidence → executable subset | Apply mode policy. Check required certificates independently. Erase only computationally irrelevant terms. |
-| MIR lowering | Typed executable subset → typed control-flow graph | Make evaluation order, short-circuit branches, calls, checks and exits explicit. |
 | Reference interpreter | MIR → values, effects or traps | Supply an independent execution path for differential tests. |
 | Backend | MIR → LLVM IR → native object | Lower types and control flow, verify modules, optimize and emit for the selected target. |
 | Linker | Objects and runtime ABI → executable | Link a standalone program using the system toolchain. |
 
-Until verification exists, reject unsupported contract syntax. Never bypass an obligation by silently discarding an annotation. The current executable subset has no ghost terms or proof requirements.
+## Verification flow
+
+The resolver keeps base types for ordinary inference and retains source aliases and binding IDs. The verifier validates predicates and tracks symbolic slots through the lowered graph. A worklist carries a path guard and a stack of frames. Branches fork both, calls push a frame and returns resume the caller. Each function also has a separate check with arbitrary inputs in its declared domain. Parameter slots are immutable. Flat arrays use symbolic scalar elements and conditional selection for reads and writes. Unsupported operations or resource limits stop generation before any export or executable output.
+
+Each condition stores a span, check kind, guard, goal and optional witness terms. A later guard may include earlier mandatory checks. All results must be Proven. The solver sees a quantifier-free bit-vector query per obligation. `emit-smt` shares definitions with push/pop and resets between functions. The interpreter and backend receive the same graph used to generate obligations. They preserve dynamic traps. Direct library users must enforce the CLI policy themselves. Static type checking or obtaining a MIR graph alone supplies no proof.
 
 ## Source identity and errors
 
