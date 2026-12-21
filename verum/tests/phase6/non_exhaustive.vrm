@@ -1,0 +1,4 @@
+enum Light { Red, Yellow, Green }
+fn stop(s: Light) -> bool {
+    match s { Light::Red => true, Light::Green => false }
+}

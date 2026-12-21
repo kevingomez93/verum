@@ -1,0 +1,14 @@
+mod geometry;
+use geometry::Point;
+use geometry::sum;
+
+mod scale {
+    fn twice(n: i32) -> i32 {
+        return n * 2;
+    }
+}
+
+fn main() {
+    let p = Point { x: 3, y: 4 };
+    println(sum(p), scale::twice(geometry::sum(p)));
+}

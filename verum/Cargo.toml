@@ -1,0 +1,43 @@
+[workspace]
+members = [
+    "crates/verum-ast",
+    "crates/verum-cli",
+    "crates/verum-codegen",
+    "crates/verum-runtime",
+    "crates/verum-diagnostics",
+    "crates/verum-interpreter",
+    "crates/verum-lexer",
+    "crates/verum-mir",
+    "crates/verum-parser",
+    "crates/verum-types",
+]
+resolver = "3"
+
+[workspace.package]
+version = "0.2.0"
+edition = "2024"
+rust-version = "1.93"
+publish = false
+
+[workspace.dependencies]
+verum-codegen = { path = "crates/verum-codegen" }
+inkwell = { version = "=0.8.0", default-features = false, features = ["llvm20-1-force-dynamic", "target-aarch64", "target-x86"] }
+verum-mir = { path = "crates/verum-mir" }
+verum-interpreter = { path = "crates/verum-interpreter" }
+verum-types = { path = "crates/verum-types" }
+verum-ast = { path = "crates/verum-ast" }
+verum-parser = { path = "crates/verum-parser" }
+verum-lexer = { path = "crates/verum-lexer" }
+verum-diagnostics = { path = "crates/verum-diagnostics" }
+ariadne = { version = "=0.5.1", default-features = false }
+unicode-ident = "=1.0.27"
+criterion = { version = "=0.7.0", default-features = false }
+clap = { version = "=4.5.54", default-features = false, features = ["std", "help", "usage", "error-context"] }
+
+[workspace.lints.rust]
+unsafe_code = "forbid"
+
+[workspace.lints.clippy]
+dbg_macro = "deny"
+todo = "deny"
+unimplemented = "deny"

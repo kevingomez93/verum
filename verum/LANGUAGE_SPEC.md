@@ -1,0 +1,267 @@
+# Verum language specification · initial draft
+
+**Status** — v0.2.0 implements Phase 6, including typed value aggregates, generics, modules, reference execution and native compilation. Formal verification remains a design target. The [project brief](docs/PROJECT_BRIEF.txt) preserves the larger collection of examples. The [EBNF grammar](docs/language/grammar.ebnf) specifies the parser's accepted forms.
+
+## Lexical rules · implemented
+
+Source is UTF-8. Token spans use zero-based half-open byte ranges. Whitespace, `//` through the end of a line and nested `/* … */` comments separate tokens and do not appear in the stream. A single empty EOF token follows all source bytes, including trailing whitespace. The lexer recognizes CRLF as one line ending and also accepts LF, CR, vertical tab, form feed, NEL, U+2028 and U+2029.
+
+### Names and reserved words
+
+Identifiers start with `_` or a Unicode XID_Start scalar and continue with XID_Continue scalars. The lexer preserves the original spelling and case without normalization. `true` and `false` are boolean literals. The reserved words are
+
+```text
+fn let mut return if else while for in break continue
+struct enum match use type where self async await
+proof requires ensures invariant decreases ghost assert
+```
+
+Primitive type names, `println` and `result` are identifiers. Recognizing a keyword does not establish support for its syntax.
+
+### Literals
+
+- Decimal integers use ASCII digits. Lowercase prefixes `0b`, `0o` and `0x` select binary, octal and hexadecimal. Hex digits accept either case. A single underscore may separate consecutive digits of the same component, as in `0xff_FF`.
+- Decimal floats need digits on both sides of a decimal point or an exponent, or both. An exponent uses `e` or `E`, an optional sign and one or more decimal digits. Examples include `1.25`, `1_000e-2` and `2.0E+3`. A dot outside this pattern is separate, so `1.foo` begins with an integer and a dot.
+- Leading signs are separate operators. Numeric suffixes are unsupported. The lexer preserves arbitrary-length digit sequences without machine conversion. A malformed number such as `0b2`, `1__2`, `42abc` or `1e+` is an error.
+- Double-quoted strings occupy one source line. Escapes are `\\`, `\"`, `\n`, `\r`, `\t`, `\0` and `\u{H}` with one to six hexadecimal digits denoting a Unicode scalar. Surrogate code points and values above U+10FFFF are invalid. The token carries the decoded string and its span covers both quotes.
+
+### Operators and punctuation
+
+Choose the longest supported spelling at each position. Comment openers take priority over division. The following lists the complete set.
+
+```text
++  -  *  /  %
+==  !=  <  <=  >  >=  !  &&  ||
+=  +=  -=  *=  /=  %=
+(  )  {  }  [  ]  ,  ;  :  ::  .  ->  =>  #
+```
+
+### Errors
+
+| Code | Meaning | Recovery |
+| --- | --- | --- |
+| E0001 | Unexpected character | Advance one scalar. |
+| E0002 | Unterminated string | Resume at a line break or EOF. |
+| E0003 | Invalid escape | Discard the invalid string. Continue checking escapes within it. Suppress a redundant E0002 for that string. |
+| E0004 | Malformed numeric literal | Consume the malformed number and any adjacent identifier suffix. |
+| E0005 | Unterminated block comment | Report the span from the unmatched opener through EOF. |
+
+## Syntax · implemented
+
+A source file contains functions, data declarations, modules and imports. Parameters require type annotations. A return type after `->` is optional. Parameter and argument lists allow trailing commas. Empty blocks are valid. No entry point is required to parse a file.
+
+- Bindings start with `let`, optional `mut` and an identifier. Supply a type, an initializer, or both. A type without an initializer is valid syntax. Definite initialization is checked by `verum check`.
+- A variable, field or indexed element can be assigned with `=`, `+=`, `-=`, `*=`, `/=` or `%=`. Assignments are statements. Bindings, assignments, expression statements and `return` require a semicolon. A return may omit the value.
+- A standalone block, `if`, `else if`, `else` and `while` use braces. Conditions need no outer parentheses. A final `match` expression without a semicolon is shorthand for returning its value. Other expressions require a semicolon.
+- Calls accept an expression as the callee, allowing `f()(x)` syntactically. Grouping parentheses survive as explicit nodes. The parser retains raw number spellings and decoded strings.
+- A type is a primitive, a type parameter, a qualified or local data type with optional type arguments, or an array type. Contracts remain outside this grammar.
+
+### Expression precedence
+
+The first row binds most tightly. Binary operators at one level group from the left. For example, `a - b - c` groups as `(a - b) - c`.
+
+| Power | Operators | Form |
+| ---: | --- | --- |
+| 8 | `(...)`, `.field`, `[index]` | Postfix call, projection or indexing |
+| 7 | `!`, `-`, `+` | Prefix, right to left |
+| 6 | `*`, `/`, `%` | Product |
+| 5 | `+`, `-` | Sum |
+| 4 | `<`, `<=`, `>`, `>=` | Comparison |
+| 3 | `==`, `!=` | Equality |
+| 2 | `&&` | Logical AND |
+| 1 | `\|\|` | Logical OR |
+
+### Syntax diagnostics
+
+| Code | Meaning |
+| --- | --- |
+| E0100 | Expected a top-level declaration |
+| E0101 | Missing or misplaced syntax, such as a delimiter, colon or semicolon |
+| E0102 | Expected an identifier |
+| E0103 | Expected an expression |
+| E0104 | Binding lacks both type and initializer |
+| E0105 | Invalid assignment target |
+| E0106 | Statement nesting, expression recursion or expression tree height exceeded the current implementation limit of 64 |
+
+Recovery may omit malformed statements and functions. Any diagnostic prevents a successful AST dump. The nesting limit is an implementation safeguard. No name, type, mutability, entry point or control-flow checks are implied.
+
+## Static semantics · implemented
+
+`verum check <FILE>` checks a root file and its declared modules. It also accepts a compilation unit with no entry point. If declared, `main` takes no parameters and returns `Unit`. The parser accepts programs that the checker rejects. A checker success supplies type information and resolved names for later compilation stages.
+
+### Names and calls
+
+- Collect every function signature before resolving bodies. Calls can refer to later declarations, including mutual recursion. A function name is unique within its module. `println` is a reserved built-in function in this namespace.
+- Names compare by exact UTF-8 spelling without normalization. Function parameters and outermost body locals share one scope. Each nested block introduces a scope. Reject duplicates in one scope. A nested binding may shadow an outer one. Its initializer sees the enclosing binding because the new name becomes visible after initialization syntax.
+- Look up a variable in the innermost enclosing scope first. Local names can hide function names. In this subset a call target must denote a function or variant constructor by name, optionally parenthesized. Function values and indirect calls are unsupported.
+- User-defined calls require the declared number of arguments and matching argument types. `println` accepts one or more integer, float, boolean or string arguments and returns `Unit`.
+
+### Inference and operators
+
+Each parameter has a declared type. A local with an annotation is checked against it. A local with only an initializer takes its type. A binding has one type across all uses, independent of control flow. Calls, returns, assignments, operands and annotations constrain numeric literals across the function, including through aliases. An unsolved integer defaults to `i32` and a float defaults to `f64`. A numeric literal never changes class from integer to float or vice versa.
+
+| Form | Required operands | Result |
+| --- | --- | --- |
+| `+`, `-`, `*`, `/` | Two numbers of the same type | Operand type |
+| `%` | Two integers of the same type | Operand type |
+| Prefix `+` | Number | Operand type |
+| Prefix `-` | Signed integer or float | Operand type |
+| `<`, `<=`, `>`, `>=` | Two numbers of the same type | `bool` |
+| `==`, `!=` | Two values of the same primitive type | `bool` |
+| Logical AND, OR and NOT | Boolean operands | `bool` |
+
+Plain assignment requires the binding's type. Compound assignment also requires the underlying arithmetic operator to be valid. There is no implicit string concatenation or truthiness.
+
+### Initialization, reachability and returns
+
+- Parameters are initialized and immutable. A `let` binding with no initializer may receive a first plain assignment. A read, including the left side of compound assignment, requires initialization on every continuing path. Any possible prior assignment prevents writing an immutable binding again.
+- At a branch join, intersect definite initialization and union possible writes across paths that can reach the join. A returning branch contributes no fallthrough state. An omitted `else` normally retains the incoming state.
+- A loop can run zero times. An assignment to an outer immutable binding cannot reach a loop back edge because a later iteration could repeat it. Loop-local declarations start fresh. With no `break` in the grammar, `while true` has no normal exit.
+- Literal `true` and `false` conditions, including parentheses, affect fallthrough. Other conditions are conservative. All syntactic branches and both boolean operands are statically checked, even where execution can skip evaluation.
+- A bare return supplies `Unit`. An omitted function result means `Unit`. Every explicit return must match the result type. Reject a non-Unit function that can reach its closing brace. Reject statements after an unconditional return, a diverging loop or branches that both terminate.
+
+## Value types and modules · v0.2.0
+
+### Structs, enums and copies
+
+```text
+struct Pair<T> { left: T, right: T }
+enum Message<T> { Empty, Data(T), Range(T, T) }
+
+fn choose<T>(m: Message<T>, fallback: T) -> T {
+    match m {
+        Message::Empty => fallback,
+        Message::Data(v) => v,
+        Message::Range(_, last) => last,
+    }
+}
+```
+
+Types have nominal identity. Constructors for nonempty structs specify each named field exactly once, as in `Pair { right: 2, left: 1 }`. Evaluate expressions in written order. Store fields in declaration order. Project using `pair.left`. Enum variants may be empty or have positional payloads. Construct them with `Message::Empty` or `Message::Range(1, 2)`. Enums require at least one variant. Field, variant and generic parameter names must be distinct within their respective lists. Recursive inline containment is invalid.
+
+Bindings, argument passing, pattern captures, assignments and returns copy values, including nested aggregates. Mutating an element or field requires a mutable, initialized root. The target path is evaluated once before the right side, including its bounds checks. A compound update uses checked arithmetic. The interpreter uses owned nested values. LLVM stores unpacked records with target padding, an i32 tag followed by the ordered payload fields of all variants, and inline array elements. Tags start at zero. Inactive payloads cannot be observed. These layouts are internal. There are no source references, borrowing, aliasing through aggregate copies, managed objects or stable external aggregate ABI. Sharing immutable string bytes is unobservable.
+
+### Generic checking and specialization
+
+Type parameters are declared in angle brackets on functions, structs or enums. Check each body with abstract parameters before specialization, including unused functions. Unconstrained parameters support copying and passing through typed values. Arithmetic, printing and equality require supported concrete operand types. `main` cannot be generic.
+
+Infer type arguments from an expected result and then arguments in source order. Unconstrained numeric arguments may take their default width at a generic boundary. Use an annotation or explicit arguments such as `identity::<u8>(7)`, `identity<u8>(7)` or `Pair::<i32> { left: 1, right: 2 }` to remove ambiguity. Use `Message::<i32>::Empty` when the payload gives no information. Each concrete tuple of function definition and arguments has one specialized body. Recursive calls reuse their instance. [Implementation limits](KNOWN_LIMITATIONS.md) bound specialization and layout growth.
+
+### Match and built-in enums
+
+`match` evaluates the subject once. It accepts enum values or booleans. Select one arm by variant or boolean and evaluate only its expression. Variant names can be qualified or relative to the subject type. Payload positions bind immutable arm-local names or `_`. A standalone `_` covers all remaining cases. Reject unknown tags, incorrect payload arity, duplicate or unreachable arms, missing alternatives and unequal result types. Guards and nested patterns are outside this subset.
+
+`Option<T>` provides `Some(T)` and `None`. `Result<T, E>` provides `Ok(T)` and `Err(E)`. Constructors accept a qualified path or an unqualified spelling when unshadowed. A missing payload type requires context, for example `let r: Result<i32, String> = Ok(42);`. Both types use the ordinary enum layout and coverage checks.
+
+### Fixed arrays
+
+Use `[T; N]` with a nonnegative decimal literal length and `[a, b, c]` for construction. All elements have the same type. An empty array needs contextual element type information. Indices are zero-based i32 expressions. Constant out-of-range indices produce E0248. A dynamic access outside `0 <= i < N` traps with E0306 before a read or write. This applies to nested updates such as `pairs[i].left += 1;`.
+
+### Modules and imports
+
+`mod geometry;` loads `geometry.vrm` beside the root file. `mod geometry { ... }` declares an inline namespace. `module` is also accepted in declaration position. Module declarations are root-only. A `use geometry::Point;` import brings the item into the current module under its final name. Qualified paths such as `geometry::sum(p)` also work without imports. Items are accessible by name across modules. Unqualified lookups stay local to the current module and its imports. Duplicate imports, unknown imports and collisions are errors. There are no globs, nested modules or visibility modifiers. `tokens` and `ast` inspect only the supplied snapshot. Checking and execution include declared siblings with separate file IDs.
+
+## Execution · implemented
+
+Verum source uses UTF-8 in `.vrm` files. The package manifest will be `Verum.toml`. Functions use `fn`, typed parameters, an optional `->` return type and brace-delimited blocks. A program starts at a parameterless `main` returning `Unit`. Expressions evaluate left to right. Boolean `&&` and `||` short-circuit. Conditions require `bool`.
+
+```text
+fn add(a: i32, b: i32) -> i32 {
+    return a + b;
+}
+
+fn main() {
+    let mut counter = 0;
+    counter += 1;
+    println(add(counter, 41));
+}
+```
+
+Running this example prints `42` and a newline. `mir`, `run`, `emit-llvm` and `build` require successful static checking. The latter three require the entry point. A normal return from `main` ends execution successfully.
+
+- Evaluate arguments left to right before entering a function. Bind parameters by value in a fresh call frame. Each call resumes its caller at the next instruction after return. Falling off the end of a `Unit` function returns `Unit`.
+- Evaluate the right operand of `&&` only if the left operand is true, and of `||` only if the left operand is false. Execute only the selected arm of an `if`. A `while` tests its condition before each iteration. A return exits the entire function immediately.
+- Strings compare by exact decoded contents. `Unit` values always compare equal. `println` writes arguments separated by one ASCII space, followed by LF. Write strings as decoded UTF-8, integers in decimal and booleans as `true` or `false`. Float rendering follows Rust 1.93 primitive `Display`, including `-0`, `inf`, `-inf` and `NaN`.
+- A runtime error stops execution at its first occurrence. Prior output is retained. The CLI reports the source location on stderr and exits 1. Invalid command syntax exits 2.
+
+### Native compilation
+
+`verum build [--release] [-o PATH] [FILE]` compiles a root file and its declared modules for the host. It defaults to `main.vrm` and writes `target/verum/<profile>/<stem>` relative to the working directory. Debug uses LLVM O0 and release uses O2. `verum emit-llvm [--release] <FILE>` prints the verified module. Both profiles follow the same evaluation, output and arithmetic rules as the interpreter.
+
+A native executable returns 0 on normal completion. Integer and bounds traps return 1, preserve prior output and write an error code with the operator's half-open source byte range to stderr. The executable can report these offsets without the source file. Recursion uses the host stack. The interpreter's frame and step budgets apply only to `run`. See [ABI v1](docs/decisions/0007-llvm-aot.md) for details.
+
+### Execution diagnostics and limits
+
+| Code | Meaning |
+| --- | --- |
+| E0300 | No entry point |
+| E0301 | Integer overflow at the inferred machine width |
+| E0302 | Integer division or remainder by zero |
+| E0303 | A call would exceed 4,096 active frames including `main` |
+| E0304 | The next MIR step exceeds the supplied budget |
+| E0305 | Writing program output failed |
+| E0306 | Array index outside the valid range |
+
+The frame limit and optional `run --max-steps N` are interpreter safeguards. The CLI accepts positive `u64` budgets. Charge one step for each executed instruction and each terminator, including jumps and returns. The budget is shared by all calls. No step limit applies by default. Step counts may change when lowering changes.
+
+## Initial values and arithmetic
+
+| Type | Meaning |
+| --- | --- |
+| `i8`, `i16`, `i32`, `i64` | Signed integers of width w with range −2^(w−1) through 2^(w−1)−1 |
+| `u8`, `u16`, `u32`, `u64` | Unsigned integers from 0 through 2^w−1 |
+| `f32`, `f64` | Binary32 and binary64. Decimal literals must round to a finite value at the inferred precision. |
+| `bool` | `true` or `false` |
+| `String` | Immutable Unicode text. Representation and indexing remain open. |
+| `Unit` | One value representing absence of a useful result |
+
+### Checked arithmetic
+
+- Integer literals inherit an expected integer type or default to `i32` when unconstrained. Check range after accounting for unary minus so the signed minimum is expressible. Preserve literal spelling through lexing.
+- No numeric conversions are available in this grammar. An annotation constrains an unspecialized literal and cannot convert an already typed value. Different widths, signedness or numeric classes require a matching source type. Future explicit integer conversions must preserve the mathematical value exactly or fail on range error. Wrapping, saturation, truncation and implicit narrowing are excluded.
+- Check addition, subtraction, multiplication and negation for overflow. Integer division truncates toward zero. The remainder has the dividend's sign when nonzero. Division and remainder reject zero divisors and the signed minimum paired with −1.
+- Integer constant checking covers literals, parentheses, unary signs, arithmetic subexpressions and constant initializers of immutable locals. Validate each intermediate against its inferred width. Reject a known zero divisor even with a dynamic numerator or compound assignment. For example, `let x: i8 = 127 + 1 - 1;` fails on the addition. Mutable reads, delayed assignments, parameters and calls remain dynamic.
+- Dynamic integer violations must trap before an invalid operation in both debug and release execution. The checker cannot establish the absence of dynamic overflow or zero divisors. Both execution paths enforce these checks on dynamic integer operations, including compound assignments. No proof-based check elimination exists.
+- Decimal float literals use the selected Rust primitive parser at the inferred width, allowing finite rounding and underflow to zero. Both execution paths use IEEE 754 binary32 or binary64 at the inferred width, rounding each operation separately to nearest with ties to even. Float division by zero and overflow follow floating-point rules and can produce infinities or NaN. Ordered comparisons with NaN and equality with NaN are false. Inequality with NaN is true. Positive and negative zero compare equal. NaN payloads are unspecified.
+
+### Semantic diagnostics
+
+| Codes | Meaning |
+| --- | --- |
+| E0200, E0201 | Unknown type, duplicate binding or function |
+| E0202, E0203 | Unknown variable, unknown function |
+| E0204, E0205 | Non-callable expression, function used as a variable |
+| E0206, E0207 | Invalid main signature, incorrect argument count |
+| E0210, E0211, E0212 | Type mismatch, invalid operator domain, unprintable argument |
+| E0220, E0221 | Possible repeat assignment to an immutable binding, possibly uninitialized read |
+| E0222, E0223 | Missing return on a reachable path, unreachable statement |
+| E0230, E0231, E0232 | Literal out of range, constant integer overflow, known zero divisor |
+| E0240, E0241, E0242 | Empty declaration, invalid or ambiguous type arguments, recursive or excessive layout |
+| E0243, E0244 | Invalid constructor or field |
+| E0245, E0246, E0247 | Invalid pattern, incomplete coverage, unreachable or duplicate arm |
+| E0248, E0249 | Invalid indexing or constant bounds, specialization limit exceeded |
+| E0250, E0251 | Invalid or missing module or import, conflicting import |
+
+Resolution failures prevent dependent passes. Type errors prevent constant arithmetic checking. Fix the reported errors and check again to expose any remaining errors.
+
+## Progressive verification
+
+```text
+type Money = i64 where self >= 0;
+
+fn withdraw(balance: Money, amount: Money) -> Money
+    requires amount <= balance
+    ensures result == balance - amount
+    ensures result >= 0
+{
+    return balance - amount;
+}
+```
+
+A refinement narrows the values of a base type. A caller must establish preconditions. Implementations must establish postconditions on every normal return. External data requires runtime validation before it can acquire a refined type. Specification integers can be mathematical. Obligations over machine arithmetic must preserve finite bounds. [Verification modes](docs/verification/TRUSTED_COMPUTING_BASE.md) define the intended failure policy.
+
+## Later extensions and exclusions
+
+Planned extensions include traits, closures, async functions and managed storage. The logical fragment will restrict effects and recursion. Indexed vectors, `Fin<N>`, equality and explicit proofs come after normalization and termination rules are specified.
+
+The initial design excludes implicit nulls, implicit unsafe pointer manipulation, undefined overflow, unrestricted reflection, implicit mutable globals and unchecked memory access. Isolate future FFI and unsafe operations behind documented boundaries. Open language decisions include managed value representation, aliasing and concurrency.

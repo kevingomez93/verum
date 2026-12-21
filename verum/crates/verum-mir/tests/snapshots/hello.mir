@@ -1,0 +1,8 @@
+fn main() -> Unit {
+  %0: String
+  %1: Unit
+  bb0:
+    %0 = const String("Hello, Verum!")  @24..39
+    %1 = call println(%0)  @16..40
+    return
+}

@@ -1,0 +1,6 @@
+fn main() {
+    { let local = 10; }
+    println(local);
+    missing();
+    let count: Number = 3;
+}

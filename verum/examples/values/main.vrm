@@ -1,0 +1,40 @@
+struct Pair<T> {
+    left: T,
+    right: T,
+}
+
+enum Status { Active, Inactive, Suspended }
+
+fn describe(status: Status) -> String {
+    match status {
+        Status::Active => "Active",
+        Status::Inactive => "Inactive",
+        Status::Suspended => "Suspended",
+    }
+}
+
+fn identity<T>(x: T) -> T {
+    return x;
+}
+
+fn first<T>(p: Pair<T>) -> T {
+    return p.left;
+}
+
+fn divide(a: i32, b: i32) -> Result<i32, String> {
+    if b == 0 { return Err("zero divisor"); }
+    return Ok(a / b);
+}
+
+fn main() {
+    let original = Pair { left: 7, right: 4 };
+    let mut pairs = [original, Pair { left: 2, right: 3 }];
+    let i = 0;
+    pairs[i].left += 5;
+    println(first(original), first(pairs[0]));
+    println(identity(42), identity(describe(Status::Active)));
+    let v: Option<i32> = Some(pairs[0].left);
+    let n = match v { Some(x) => x, None => 0 };
+    println(match divide(n, 3) { Ok(x) => x, Err(_) => 0 });
+    println(match divide(n, 0) { Ok(_) => "ok", Err(message) => message });
+}

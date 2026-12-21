@@ -1,0 +1,32 @@
+Program  @0..140
+  Function fib  @0..102
+    Param n: i64  @7..13
+    ReturnType i64  @18..21
+    Block  @22..102
+      If  @28..63
+        Binary LessEqual  @31..37
+          Name n  @31..32
+          Integer 1  @36..37
+        Block  @38..63
+          Return  @48..57
+            Name n  @55..56
+      Return  @69..100
+        Binary Add  @76..99
+          Call  @76..86
+            Name fib  @76..79
+            Binary Subtract  @80..85
+              Name n  @80..81
+              Integer 1  @84..85
+          Call  @89..99
+            Name fib  @89..92
+            Binary Subtract  @93..98
+              Name n  @93..94
+              Integer 2  @97..98
+  Function main  @104..139
+    Block  @114..139
+      ExprStmt  @120..137
+        Call  @120..136
+          Name println  @120..127
+          Call  @128..135
+            Name fib  @128..131
+            Integer 10  @132..134

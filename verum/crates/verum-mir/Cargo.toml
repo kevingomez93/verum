@@ -1,0 +1,18 @@
+[package]
+name = "verum-mir"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+
+[dependencies]
+verum-ast.workspace = true
+verum-diagnostics.workspace = true
+verum-types.workspace = true
+
+[dev-dependencies]
+verum-parser.workspace = true
+verum-lexer.workspace = true
+
+[lints]
+workspace = true

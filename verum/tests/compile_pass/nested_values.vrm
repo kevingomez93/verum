@@ -1,0 +1,17 @@
+struct Row<T> { current: T, next: Option<T> }
+fn choose<T>(r: Row<T>) -> T {
+    match r.next { Some(x) => x, None => r.current }
+}
+fn repeat<T>(x: T, n: i32) -> T {
+    if n <= 0 { return x; }
+    return repeat(x, n - 1);
+}
+fn main(){
+    let a: Row<[i64; 2]> = Row { current: [8, 9], next: Some([12, 13]) };
+    let mut b = repeat(a, 10);
+    b.current[0] *= 4;
+    let s: Row<String> = Row { current: "fallback", next: None };
+    let o: Option<Option<i32>> = Some(Some(6));
+    let x = match o { Some(y) => match y { Some(z) => z, None => 0 }, None => 0 };
+    println(a.current[0], b.current[0], choose(a)[1], choose(repeat(s,3)), x);
+}

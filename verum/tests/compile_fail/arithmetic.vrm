@@ -1,0 +1,6 @@
+fn main() {
+    let limit: i8 = 127 + 1;
+    let divisor = 2 - 2;
+    println(10 / divisor);
+    let negative: i64 = -9223372036854775808 % -1;
+}

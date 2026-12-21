@@ -1,0 +1,23 @@
+[package]
+name = "verum-cli"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+
+[[bin]]
+name = "verum"
+path = "src/main.rs"
+
+[dependencies]
+verum-codegen.workspace = true
+verum-mir.workspace = true
+verum-interpreter.workspace = true
+verum-types.workspace = true
+verum-parser.workspace = true
+verum-lexer.workspace = true
+verum-diagnostics.workspace = true
+clap.workspace = true
+
+[lints]
+workspace = true

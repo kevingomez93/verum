@@ -1,0 +1,7 @@
+fn increment(n: i8) -> i8 {
+    return n + 1;
+}
+
+fn main() {
+    println(increment(127));
+}

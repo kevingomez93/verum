@@ -1,0 +1,52 @@
+(* Verum v0.2.0. Terminals in quotes, { repetition }, [ optional ].
+   Identifier, integer, float, string, boolean and EOF come from the lexer.
+   Whitespace and comments have already been removed. *)
+program      = { item | module }, EOF ;
+module       = ("mod" | "module"), identifier, (";" | "{", { item }, "}") ;
+item         = function | struct | enum | import ;
+import       = "use", path, ";" ;
+path         = identifier, { "::", identifier } ;
+function     = "fn", identifier, [ generics ], "(", [ parameters ], ")", [ "->", type ], block ;
+parameters   = parameter, { ",", parameter }, [ "," ] ;
+parameter    = identifier, ":", type ;
+generics     = "<", names, ">" ;
+names        = identifier, { ",", identifier }, [ "," ] ;
+type         = path, [ type_args ] | "[", type, ";", decimal_length, "]" ;
+type_args    = "<", types, ">" ;
+types        = type, { ",", type }, [ "," ] ;
+decimal_length = integer ; (* decimal digits with optional separators *)
+struct       = "struct", identifier, [ generics ], "{", parameters, "}" ;
+enum         = "enum", identifier, [ generics ], "{", variant, { ",", variant }, [ "," ], "}" ;
+variant      = identifier, [ "(", [ types ], ")" ] ;
+block        = "{", { statement }, [ match ], "}" ;
+statement    = binding | assignment | return | block | conditional | loop
+             | expression, ";" ;
+binding      = "let", [ "mut" ], identifier,
+               ( ":", type, [ "=", expression ] | "=", expression ), ";" ;
+assignment   = identifier, { projection }, ( "=" | "+=" | "-=" | "*=" | "/=" | "%=" ), expression, ";" ;
+return       = "return", [ expression ], ";" ;
+conditional  = "if", expression, block, [ "else", ( block | conditional ) ] ;
+loop         = "while", expression, block ;
+
+(* Lowest binding power first. Binary operators associate to the left. *)
+expression   = conjunction, { "||", conjunction } ;
+conjunction  = equality, { "&&", equality } ;
+equality     = comparison, { ( "==" | "!=" ), comparison } ;
+comparison   = sum, { ( "<" | "<=" | ">" | ">=" ), sum } ;
+sum          = product, { ( "+" | "-" ), product } ;
+product      = unary, { ( "*" | "/" | "%" ), unary } ;
+unary        = ( "-" | "+" | "!" ), unary | postfix ;
+postfix      = primary, { "(", [ arguments ], ")" | projection } ;
+projection   = ".", identifier | "[", expression, "]" ;
+arguments    = expression, { ",", expression }, [ "," ] ;
+primary      = named | integer | float | string | boolean | "(", expression, ")"
+             | "[", [ arguments ], "]" | match ;
+named        = path, [ type_args | "::", type_args, [ "::", identifier ] ], [ record ] ;
+(* An unprefixed type argument list must be followed by '(' or '{'.
+   A record opens with '{' identifier ':' to distinguish it from a block. *)
+record       = "{", field, { ",", field }, [ "," ], "}" ;
+field        = identifier, ":", expression ;
+match        = "match", expression, "{", arm, { ",", arm }, [ "," ], "}" ;
+arm          = pattern, "=>", expression ;
+pattern      = boolean | "_" | path, [ "(", [ names ], ")" ] ;
+(* '_' discards a payload. A final match without ';' returns its value. *)

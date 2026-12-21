@@ -1,0 +1,67 @@
+Program  @0..410
+  Function sum  @0..346
+    Param n: i32  @7..13
+    Param flag: bool  @15..25
+    ReturnType i32  @31..34
+    Block  @35..346
+      Let mut i  @41..60
+        Type i32  @52..55
+        Integer 0  @58..59
+      Let mut total  @65..83
+        Integer 0  @81..82
+      While  @88..300
+        Binary And  @94..108
+          Binary Less  @94..99
+            Name i  @94..95
+            Name n  @98..99
+          Unary Not  @103..108
+            Name flag  @104..108
+        Block  @109..300
+          If  @119..278
+            Binary Equal  @122..132
+              Binary Remainder  @122..127
+                Name i  @122..123
+                Integer 2  @126..127
+              Integer 0  @131..132
+            Block  @133..168
+              Assign total Add  @147..158
+                Name i  @156..157
+            Else  @174..278
+              If  @174..278
+                Binary Equal  @177..183
+                  Name i  @177..178
+                  Integer 3  @182..183
+                Block  @184..226
+                  Assign total Set  @198..216
+                    Binary Subtract  @206..215
+                      Name total  @206..211
+                      Integer 1  @214..215
+                Else  @232..278
+                  Block  @232..278
+                    ExprStmt  @246..268
+                      Call  @246..267
+                        Name println  @246..253
+                        String "skip\n"  @254..262
+                        Name i  @264..265
+          Assign i Add  @287..294
+            Integer 1  @292..293
+      Block  @305..326
+        Let π  @307..324
+          Unary Negate  @316..323
+            Float 1.0e-2  @317..323
+      Return  @331..344
+        Name total  @338..343
+  Function main  @348..409
+    Block  @358..409
+      ExprStmt  @364..395
+        Call  @364..394
+          Name println  @364..371
+          Call  @372..393
+            Name sum  @372..375
+            Binary Add  @376..385
+              Integer 2  @376..377
+              Binary Multiply  @380..385
+                Integer 3  @380..381
+                Integer 4  @384..385
+            Boolean false  @387..392
+      Return  @400..407

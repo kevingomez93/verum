@@ -1,0 +1,14 @@
+# Architecture decisions
+
+| ID | Decision | State |
+| --- | --- | --- |
+| [0001](0001-workspace.md) | Incremental workspace and dependency pins | Accepted |
+| [0002](0002-stage-boundaries.md) | Compiler stages and assurance boundaries | Accepted |
+| [0003](0003-lexer.md) | Lexical rules, source identity and recovery | Accepted |
+| [0004](0004-parser.md) | Spanned syntax, Pratt parsing and recovery | Accepted |
+| [0005](0005-static-semantics.md) | Resolved and typed HIR, flow analysis and arithmetic | Accepted |
+| [0006](0006-mir-interpreter.md) | Typed control flow, reference execution and runtime traps | Accepted |
+| [0007](0007-llvm-aot.md) | Host LLVM code generation and native runtime ABI v1 | Accepted |
+| [0008](0008-value-types.md) | Value layouts, specialization and module boundaries | Accepted |
+
+For each consequential change, add a file named `NNNN-short-title.md` and link it here. Include date, status, context, decision, alternatives, consequences and validation evidence. Use Proposed, Accepted, Rejected or Superseded. Preserve historical decisions and link both records when replacing one.

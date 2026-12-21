@@ -1,0 +1,9 @@
+/* sample /* nested */ */
+fn measure(π: f64) -> f64 {
+    let mut total = 1_000.25e-2;
+    if π >= 0.0 && true {
+        total += π * 2.0;
+    }
+    println("sum\n\u{3c0}"); // escaped string
+    return total;
+}

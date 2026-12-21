@@ -1,0 +1,37 @@
+fn fib(%0: i64) -> i64 {
+  %1: i64
+  %2: bool
+  %3: i64
+  %4: i64
+  %5: i64
+  %6: i64
+  %7: i64
+  %8: i64
+  %9: i64
+  bb0:
+    %1 = const Int(1)  @36..37
+    %2 = LessEqual %0, %1  @33..35
+    branch %2, bb1, bb2
+  bb1:
+    return %0
+  bb2:
+    %3 = const Int(1)  @84..85
+    %4 = Subtract %0, %3  @82..83
+    %5 = call fib(%4)  @76..86
+    %6 = const Int(2)  @97..98
+    %7 = Subtract %0, %6  @95..96
+    %8 = call fib(%7)  @89..99
+    %9 = Add %5, %8  @87..88
+    return %9
+}
+
+fn main() -> Unit {
+  %0: i64
+  %1: i64
+  %2: Unit
+  bb0:
+    %0 = const Int(10)  @132..134
+    %1 = call fib(%0)  @128..135
+    %2 = call println(%1)  @120..136
+    return
+}

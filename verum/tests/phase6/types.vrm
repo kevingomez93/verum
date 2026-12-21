@@ -1,0 +1,4 @@
+struct Item<T> { value: T }
+fn main() {
+    let a: Item<i32> = Item { value: "wrong" };
+}

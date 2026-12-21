@@ -1,0 +1,23 @@
+[package]
+name = "verum-interpreter"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+
+[dependencies]
+verum-mir.workspace = true
+verum-diagnostics.workspace = true
+
+[dev-dependencies]
+verum-parser.workspace = true
+verum-types.workspace = true
+verum-lexer.workspace = true
+criterion.workspace = true
+
+[[bench]]
+name = "execute"
+harness = false
+
+[lints]
+workspace = true

@@ -1,0 +1,50 @@
+$ rustc --version
+rustc 1.93.0 (254b59607 2026-01-19)
+$ cargo --version
+cargo 1.93.0 (083ac5135 2025-12-15)
+$ cargo fmt --check
+$ cargo clippy --workspace --all-targets -- -D warnings
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.10s
+$ cargo test --workspace
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.03s
+     Running unittests src/main.rs (target/debug/deps/verum-5dc1f85d6d651888)
+
+running 1 test
+test tests::command_definition_is_consistent ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/cli.rs (target/debug/deps/cli-08ba0969723adb37)
+
+running 4 tests
+test version_matches_package_metadata ... ok
+test missing_arguments_show_help_on_stderr ... ok
+test help_describes_available_options ... ok
+test unsupported_inputs_fail_without_reporting_success ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.04s
+
+$ cargo build --workspace
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.00s
+$ cargo build --release --workspace --frozen
+    Finished `release` profile [optimized] target(s) in 0.00s
+$ file target/release/verum
+target/release/verum: Mach-O 64-bit executable arm64
+$ ./target/debug/verum --version
+verum 0.1.0
+$ ./target/debug/verum --help
+Verum — a proof-oriented programming language
+
+Usage: verum <--help|--version>
+
+Options:
+  -h, --help     Print help
+  -V, --version  Print version
+
+Prove it. Compile it. Run it.
+$ ./target/debug/verum verify
+error: unexpected argument 'verify' found
+
+Usage: verum <--help|--version>
+
+For more information, try '--help'.

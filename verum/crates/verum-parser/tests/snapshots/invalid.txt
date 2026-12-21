@@ -1,0 +1,14 @@
+E0103 @30..31 expected an expression
+E0102 @43..44 expected an identifier
+E0101 @62..63 expected ',' or ')'
+E0101 @78..78 expected ';' after statement
+E0101 @117..120 expected ':'
+Program  @0..145
+  Function bad  @0..103
+    Param n: i32  @7..13
+    Block  @15..103
+      Let recovered  @83..101
+        Integer 1  @99..100
+  Function ok  @125..144
+    Block  @133..144
+      Return  @135..142

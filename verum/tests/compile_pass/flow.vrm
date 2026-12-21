@@ -1,0 +1,17 @@
+fn absolute_difference(x: i64, y: i64) -> i64 {
+    let delta: i64;
+    if x >= y {
+        delta = x - y;
+    } else {
+        delta = y - x;
+    }
+    return delta;
+}
+
+fn main() {
+    let mut count = 0;
+    while count < 3 {
+        println(absolute_difference(count, 2));
+        count += 1;
+    }
+}

@@ -1,0 +1,166 @@
+$ cargo fmt --check
+$ cargo clippy --workspace --all-targets -- -D warnings
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.16s
+$ cargo test --workspace
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.05s
+     Running unittests src/main.rs (target/debug/deps/verum-981533c8744db8c2)
+
+running 1 test
+test tests::command_definition_is_consistent ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/cli.rs (target/debug/deps/cli-cdb4e2e2ad0639db)
+
+running 9 tests
+test hello_world_token_dump_matches_source_bytes ... ok
+test lexical_failures_are_ordered_and_do_not_print_partial_streams ... ok
+test repeated_errors_are_limited_on_the_terminal ... ok
+test version_matches_package_metadata ... ok
+test unreadable_or_non_utf8_files_fail_without_panicking ... ok
+test missing_arguments_show_help_on_stderr ... ok
+test help_describes_available_options ... ok
+test tokens_help_and_usage_errors ... ok
+test unsupported_inputs_fail_without_reporting_success ... ok
+
+test result: ok. 9 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.41s
+
+     Running unittests src/lib.rs (target/debug/deps/verum_diagnostics-3e48360dc05d75e5)
+
+running 2 tests
+test tests::spans_validate_utf8_endpoints_and_file_identity ... ok
+test tests::render_uses_scalar_columns_and_crlf_lines ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running unittests src/lib.rs (target/debug/deps/verum_lexer-1b8ad6475bb707ea)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/lexer.rs (target/debug/deps/lexer-020960138dae3a28)
+
+running 14 tests
+test empty_and_trivia_only_inputs_have_one_empty_eof ... ok
+test invalid_characters_are_consumed_one_scalar_at_a_time ... ok
+test decimals_exponents_and_field_dots ... ok
+test invalid_escapes_do_not_create_string_tokens ... ok
+test keywords_booleans_and_identifiers_are_whole_words ... ok
+test malformed_numbers_are_single_diagnostics_and_recover ... ok
+test operators_match_the_longest_supported_spelling ... ok
+test strings_decode_escapes_and_preserve_raw_spans ... ok
+test strings_recover_on_line_breaks_or_eof ... ok
+test unicode_identifiers_retain_the_original_bytes ... ok
+test unterminated_comment_points_at_open_delimiter ... ok
+test comments_handle_nesting_division_and_unicode_line_endings ... ok
+test integers_keep_spelling_and_defer_machine_range_checks ... ok
+test generated_inputs_preserve_progress_spans_and_determinism ... ok
+
+test result: ok. 14 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.07s
+
+   Doc-tests verum_diagnostics
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+   Doc-tests verum_lexer
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+$ cargo build --workspace
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.01s
+$ ./target/debug/verum --version
+verum 0.1.0
+$ ./target/debug/verum --help
+Verum — a proof-oriented programming language
+
+Usage: verum [COMMAND]
+
+Commands:
+  tokens  Print tokens and UTF-8 byte ranges for a Verum source file
+
+Options:
+  -h, --help     Print help
+  -V, --version  Print version
+
+Prove it. Compile it. Run it.
+$ ./target/debug/verum tokens examples/hello_world/main.vrm
+0..2  Fn
+3..7  Identifier  "main"
+7..8  LeftParen
+8..9  RightParen
+10..11  LeftBrace
+16..23  Identifier  "println"
+23..24  LeftParen
+24..39  String("Hello, Verum!")
+39..40  RightParen
+40..41  Semicolon
+42..43  RightBrace
+44..44  Eof
+$ ./target/debug/verum tokens crates/verum-lexer/tests/fixtures/invalid.vrm
+[E0004] Error: invalid numeric literal
+   ╭─[ crates/verum-lexer/tests/fixtures/invalid.vrm:2:13 ]
+   │
+ 2 │     let π = 1e+;
+   │             ─┬─  
+   │              ╰─── write decimal digits after the exponent and optional sign, as in 1e+3
+───╯
+[E0003] Error: invalid string escape
+   ╭─[ crates/verum-lexer/tests/fixtures/invalid.vrm:3:17 ]
+   │
+ 3 │     println("bad\q");
+   │                 ─┬  
+   │                  ╰── use \\, \", \n, \r, \t, \0 or a Unicode scalar such as \u{41}
+───╯
+[E0001] Error: unexpected character
+   ╭─[ crates/verum-lexer/tests/fixtures/invalid.vrm:4:5 ]
+   │
+ 4 │     @
+   │     ┬  
+   │     ╰── remove this character or put it inside a string
+───╯
+[E0005] Error: unterminated block comment
+   ╭─[ crates/verum-lexer/tests/fixtures/invalid.vrm:5:5 ]
+   │
+ 5 │     /* unfinished
+   │     ───────┬──────  
+   │            ╰──────── close each /* with */
+───╯
+exit code 1
+$ file target/release/verum
+target/release/verum: Mach-O 64-bit executable arm64
+$ cargo bench --frozen -p verum-lexer --bench lexer
+   Compiling verum-lexer v0.1.0 (<workspace>/crates/verum-lexer)
+    Finished `bench` profile [optimized] target(s) in 0.87s
+     Running benches/lexer.rs (target/release/deps/lexer-50df58d94d0eb650)
+Benchmarking lex/hello
+Benchmarking lex/hello: Warming up for 3.0000 s
+Benchmarking lex/hello: Collecting 100 samples in estimated 5.0002 s (14M iterations)
+Benchmarking lex/hello: Analyzing
+lex/hello               time:   [344.11 ns 344.81 ns 345.60 ns]
+                        thrpt:  [121.42 MiB/s 121.69 MiB/s 121.94 MiB/s]
+                 change:
+                        time:   [−1.0750% −0.1792% +0.3928%] (p = 0.74 > 0.05)
+                        thrpt:  [−0.3912% +0.1795% +1.0867%]
+                        No change in performance detected.
+Found 4 outliers among 100 measurements (4.00%)
+  3 (3.00%) high mild
+  1 (1.00%) high severe
+Benchmarking lex/mixed
+Benchmarking lex/mixed: Warming up for 3.0000 s
+Benchmarking lex/mixed: Collecting 100 samples in estimated 8.3468 s (10k iterations)
+Benchmarking lex/mixed: Analyzing
+lex/mixed               time:   [832.51 µs 837.89 µs 844.11 µs]
+                        thrpt:  [248.74 MiB/s 250.58 MiB/s 252.20 MiB/s]
+                 change:
+                        time:   [+0.0136% +0.9800% +1.8467%] (p = 0.04 < 0.05)
+                        thrpt:  [−1.8132% −0.9705% −0.0136%]
+                        Change within noise threshold.
+Found 6 outliers among 100 measurements (6.00%)
+  1 (1.00%) high mild
+  5 (5.00%) high severe
+

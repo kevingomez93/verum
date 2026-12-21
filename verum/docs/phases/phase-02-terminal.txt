@@ -1,0 +1,395 @@
+$ rustc --version
+rustc 1.93.0 (254b59607 2026-01-19)
+$ cargo fmt --check
+$ cargo clippy --workspace --all-targets -- -D warnings
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.14s
+$ cargo test --workspace
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.06s
+     Running unittests src/lib.rs (target/debug/deps/verum_ast-68c419d6a35cb55f)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running unittests src/main.rs (target/debug/deps/verum-a6ec6487b55a3a01)
+
+running 1 test
+test tests::command_definition_is_consistent ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/cli.rs (target/debug/deps/cli-9950071e04c3d667)
+
+running 13 tests
+test ast_hello_world_matches_the_library_snapshot ... ok
+test hello_world_token_dump_matches_source_bytes ... ok
+test lexical_failures_are_ordered_and_do_not_print_partial_streams ... ok
+test ast_reports_syntax_errors_in_order_and_withholds_the_recovered_tree ... ok
+test repeated_errors_are_limited_on_the_terminal ... ok
+test missing_arguments_show_help_on_stderr ... ok
+test help_describes_available_options ... ok
+test unreadable_or_non_utf8_files_fail_without_panicking ... ok
+test ast_propagates_lexical_errors_without_syntax_noise ... ok
+test tokens_help_and_usage_errors ... ok
+test version_matches_package_metadata ... ok
+test ast_help_usage_and_io_failures ... ok
+test unsupported_inputs_fail_without_reporting_success ... ok
+
+test result: ok. 13 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.52s
+
+     Running unittests src/lib.rs (target/debug/deps/verum_diagnostics-3e48360dc05d75e5)
+
+running 3 tests
+test tests::spans_validate_utf8_endpoints_and_file_identity ... ok
+test tests::render_uses_scalar_columns_and_crlf_lines ... ok
+test tests::eof_after_final_line_break_points_to_next_line ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running unittests src/lib.rs (target/debug/deps/verum_lexer-1b8ad6475bb707ea)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/lexer.rs (target/debug/deps/lexer-020960138dae3a28)
+
+running 14 tests
+test empty_and_trivia_only_inputs_have_one_empty_eof ... ok
+test decimals_exponents_and_field_dots ... ok
+test invalid_characters_are_consumed_one_scalar_at_a_time ... ok
+test invalid_escapes_do_not_create_string_tokens ... ok
+test keywords_booleans_and_identifiers_are_whole_words ... ok
+test operators_match_the_longest_supported_spelling ... ok
+test strings_decode_escapes_and_preserve_raw_spans ... ok
+test malformed_numbers_are_single_diagnostics_and_recover ... ok
+test strings_recover_on_line_breaks_or_eof ... ok
+test unicode_identifiers_retain_the_original_bytes ... ok
+test unterminated_comment_points_at_open_delimiter ... ok
+test comments_handle_nesting_division_and_unicode_line_endings ... ok
+test integers_keep_spelling_and_defer_machine_range_checks ... ok
+test generated_inputs_preserve_progress_spans_and_determinism ... ok
+
+test result: ok. 14 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.07s
+
+     Running unittests src/lib.rs (target/debug/deps/verum_parser-e60e1a9e7d7a4ea8)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/parser.rs (target/debug/deps/parser-dcc9355ce65322ca)
+
+running 16 tests
+test bindings_and_assignment_forms ... ok
+test lexical_errors_block_recovered_token_streams ... ok
+test empty_sources_blocks_and_future_semantic_errors_are_syntactically_valid ... ok
+test program_spans_include_trivia_and_operator_spans_are_exact ... ok
+test literal_spelling_survives_and_strings_are_decoded ... ok
+test comparison_operator_mapping ... ok
+test invalid_diagnostics_and_recovered_tree_snapshot ... ok
+test recovery_keeps_following_statements_and_functions ... ok
+test pratt_binding_power_and_left_association ... ok
+test unexpected_eof_has_a_valid_empty_span ... ok
+test rejects_unsupported_or_malformed_constructs ... ok
+test valid_tree_snapshots ... ok
+test accepted_nesting_boundary_can_be_printed_and_dropped ... ok
+test every_utf8_prefix_of_valid_input_is_safe_to_parse ... ok
+test excessive_recursion_or_tree_height_returns_a_diagnostic ... ok
+test deterministic_token_fuzz_cases_recover_with_valid_spans ... ok
+
+test result: ok. 16 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.10s
+
+   Doc-tests verum_ast
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+   Doc-tests verum_diagnostics
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+   Doc-tests verum_lexer
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+   Doc-tests verum_parser
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+$ cargo build --workspace
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.01s
+$ cargo build --release --workspace --frozen
+    Finished `release` profile [optimized] target(s) in 0.01s
+$ file target/release/verum
+target/release/verum: Mach-O 64-bit executable arm64
+$ ./target/debug/verum --version
+verum 0.1.0
+$ ./target/debug/verum --help
+Verum — a proof-oriented programming language
+
+Usage: verum [COMMAND]
+
+Commands:
+  tokens  Print tokens and UTF-8 byte ranges for a Verum source file
+  ast     Parse a Verum source file and print its abstract syntax tree
+
+Options:
+  -h, --help     Print help
+  -V, --version  Print version
+
+Prove it. Compile it. Run it.
+$ ./target/debug/verum tokens examples/hello_world/main.vrm
+0..2  Fn
+3..7  Identifier  "main"
+7..8  LeftParen
+8..9  RightParen
+10..11  LeftBrace
+16..23  Identifier  "println"
+23..24  LeftParen
+24..39  String("Hello, Verum!")
+39..40  RightParen
+40..41  Semicolon
+42..43  RightBrace
+44..44  Eof
+$ ./target/debug/verum ast examples/hello_world/main.vrm
+Program  @0..44
+  Function main  @0..43
+    Block  @10..43
+      ExprStmt  @16..41
+        Call  @16..40
+          Name println  @16..23
+          String "Hello, Verum!"  @24..39
+$ ./target/debug/verum ast examples/fibonacci/main.vrm
+Program  @0..140
+  Function fib  @0..102
+    Param n: i64  @7..13
+    ReturnType i64  @18..21
+    Block  @22..102
+      If  @28..63
+        Binary LessEqual  @31..37
+          Name n  @31..32
+          Integer 1  @36..37
+        Block  @38..63
+          Return  @48..57
+            Name n  @55..56
+      Return  @69..100
+        Binary Add  @76..99
+          Call  @76..86
+            Name fib  @76..79
+            Binary Subtract  @80..85
+              Name n  @80..81
+              Integer 1  @84..85
+          Call  @89..99
+            Name fib  @89..92
+            Binary Subtract  @93..98
+              Name n  @93..94
+              Integer 2  @97..98
+  Function main  @104..139
+    Block  @114..139
+      ExprStmt  @120..137
+        Call  @120..136
+          Name println  @120..127
+          Call  @128..135
+            Name fib  @128..131
+            Integer 10  @132..134
+$ ./target/debug/verum ast crates/verum-parser/tests/fixtures/invalid.vrm
+[E0103] Error: expected an expression
+   ╭─[ crates/verum-parser/tests/fixtures/invalid.vrm:2:13 ]
+   │
+ 2 │     let π = ;
+   │             ┬  
+   │             ╰── provide a literal, name, unary expression or parenthesized expression
+───╯
+[E0102] Error: expected an identifier
+   ╭─[ crates/verum-parser/tests/fixtures/invalid.vrm:3:12 ]
+   │
+ 3 │     let x: = 1;
+   │            ┬  
+   │            ╰── provide a name that is not a reserved word
+───╯
+[E0101] Error: expected ',' or ')'
+   ╭─[ crates/verum-parser/tests/fixtures/invalid.vrm:4:15 ]
+   │
+ 4 │     println(n 2);
+   │               ┬  
+   │               ╰── separate items with commas and close the list with ')'
+───╯
+[E0101] Error: expected ';' after statement
+   ╭─[ crates/verum-parser/tests/fixtures/invalid.vrm:5:13 ]
+   │
+ 5 │     return 4
+   │             │ 
+   │             ╰─ insert ';' here
+───╯
+[E0101] Error: expected ':'
+   ╭─[ crates/verum-parser/tests/fixtures/invalid.vrm:9:13 ]
+   │
+ 9 │ fn broken(x i32) {}
+   │             ─┬─  
+   │              ╰─── annotate this parameter, for example 'n: i64'
+───╯
+exit code 1
+$ cargo test --workspace --release --frozen
+   Compiling verum-ast v0.1.0 (<workspace>/crates/verum-ast)
+   Compiling verum-diagnostics v0.1.0 (<workspace>/crates/verum-diagnostics)
+   Compiling verum-cli v0.1.0 (<workspace>/crates/verum-cli)
+   Compiling verum-parser v0.1.0 (<workspace>/crates/verum-parser)
+   Compiling verum-lexer v0.1.0 (<workspace>/crates/verum-lexer)
+    Finished `release` profile [optimized] target(s) in 0.80s
+     Running unittests src/lib.rs (target/release/deps/verum_ast-f581f265e877fe8b)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running unittests src/main.rs (target/release/deps/verum-c29da15468c0ef29)
+
+running 1 test
+test tests::command_definition_is_consistent ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/cli.rs (target/release/deps/cli-cb7d7264a118d84b)
+
+running 13 tests
+test hello_world_token_dump_matches_source_bytes ... ok
+test ast_hello_world_matches_the_library_snapshot ... ok
+test ast_reports_syntax_errors_in_order_and_withholds_the_recovered_tree ... ok
+test lexical_failures_are_ordered_and_do_not_print_partial_streams ... ok
+test help_describes_available_options ... ok
+test missing_arguments_show_help_on_stderr ... ok
+test repeated_errors_are_limited_on_the_terminal ... ok
+test unreadable_or_non_utf8_files_fail_without_panicking ... ok
+test tokens_help_and_usage_errors ... ok
+test ast_propagates_lexical_errors_without_syntax_noise ... ok
+test ast_help_usage_and_io_failures ... ok
+test version_matches_package_metadata ... ok
+test unsupported_inputs_fail_without_reporting_success ... ok
+
+test result: ok. 13 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.32s
+
+     Running unittests src/lib.rs (target/release/deps/verum_diagnostics-a33eeb06a7007bc0)
+
+running 3 tests
+test tests::spans_validate_utf8_endpoints_and_file_identity ... ok
+test tests::render_uses_scalar_columns_and_crlf_lines ... ok
+test tests::eof_after_final_line_break_points_to_next_line ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running unittests src/lib.rs (target/release/deps/verum_lexer-4f407cc74638a1df)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/lexer.rs (target/release/deps/lexer-d99ad00cef11c3aa)
+
+running 14 tests
+test decimals_exponents_and_field_dots ... ok
+test empty_and_trivia_only_inputs_have_one_empty_eof ... ok
+test comments_handle_nesting_division_and_unicode_line_endings ... ok
+test invalid_characters_are_consumed_one_scalar_at_a_time ... ok
+test invalid_escapes_do_not_create_string_tokens ... ok
+test keywords_booleans_and_identifiers_are_whole_words ... ok
+test malformed_numbers_are_single_diagnostics_and_recover ... ok
+test operators_match_the_longest_supported_spelling ... ok
+test strings_decode_escapes_and_preserve_raw_spans ... ok
+test unicode_identifiers_retain_the_original_bytes ... ok
+test unterminated_comment_points_at_open_delimiter ... ok
+test integers_keep_spelling_and_defer_machine_range_checks ... ok
+test strings_recover_on_line_breaks_or_eof ... ok
+test generated_inputs_preserve_progress_spans_and_determinism ... ok
+
+test result: ok. 14 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s
+
+     Running unittests src/lib.rs (target/release/deps/verum_parser-cbba157b6af1b93f)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/parser.rs (target/release/deps/parser-16e2c60dc1828f4f)
+
+running 16 tests
+test bindings_and_assignment_forms ... ok
+test comparison_operator_mapping ... ok
+test empty_sources_blocks_and_future_semantic_errors_are_syntactically_valid ... ok
+test accepted_nesting_boundary_can_be_printed_and_dropped ... ok
+test invalid_diagnostics_and_recovered_tree_snapshot ... ok
+test lexical_errors_block_recovered_token_streams ... ok
+test literal_spelling_survives_and_strings_are_decoded ... ok
+test pratt_binding_power_and_left_association ... ok
+test program_spans_include_trivia_and_operator_spans_are_exact ... ok
+test recovery_keeps_following_statements_and_functions ... ok
+test rejects_unsupported_or_malformed_constructs ... ok
+test unexpected_eof_has_a_valid_empty_span ... ok
+test valid_tree_snapshots ... ok
+test every_utf8_prefix_of_valid_input_is_safe_to_parse ... ok
+test excessive_recursion_or_tree_height_returns_a_diagnostic ... ok
+test deterministic_token_fuzz_cases_recover_with_valid_spans ... ok
+
+test result: ok. 16 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.03s
+
+   Doc-tests verum_ast
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+   Doc-tests verum_diagnostics
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+   Doc-tests verum_lexer
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+   Doc-tests verum_parser
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+$ cargo bench --frozen -p verum-parser --bench parser -- --measurement-time 10
+    Finished `bench` profile [optimized] target(s) in 0.11s
+     Running benches/parser.rs (target/release/deps/parser-b444fbdda01c62bc)
+Benchmarking parse/hello
+Benchmarking parse/hello: Warming up for 3.0000 s
+Benchmarking parse/hello: Collecting 100 samples in estimated 10.001 s (30M iterations)
+Benchmarking parse/hello: Analyzing
+parse/hello             time:   [306.52 ns 307.92 ns 309.39 ns]
+                        thrpt:  [35.554 Melem/s 35.723 Melem/s 35.887 Melem/s]
+                 change:
+                        time:   [−1.3739% −0.2019% +0.7616%] (p = 0.74 > 0.05)
+                        thrpt:  [−0.7558% +0.2023% +1.3930%]
+                        No change in performance detected.
+Found 6 outliers among 100 measurements (6.00%)
+  5 (5.00%) high mild
+  1 (1.00%) high severe
+Benchmarking parse/fibonacci_1024
+Benchmarking parse/fibonacci_1024: Warming up for 3.0000 s
+Benchmarking parse/fibonacci_1024: Collecting 100 samples in estimated 15.739 s (10k iterations)
+Benchmarking parse/fibonacci_1024: Analyzing
+parse/fibonacci_1024    time:   [1.5328 ms 1.5383 ms 1.5446 ms]
+                        thrpt:  [32.484 Melem/s 32.618 Melem/s 32.734 Melem/s]
+                 change:
+                        time:   [−4.0080% −2.2532% −0.9325%] (p = 0.00 < 0.05)
+                        thrpt:  [+0.9413% +2.3051% +4.1753%]
+                        Change within noise threshold.
+Found 8 outliers among 100 measurements (8.00%)
+  5 (5.00%) high mild
+  3 (3.00%) high severe
+

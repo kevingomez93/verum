@@ -1,0 +1,22 @@
+fn triangular(n: i32) -> i32 {
+    let mut total = 0;
+    let mut i = 1;
+    while i <= n {
+        total += i;
+        i += 1;
+    }
+    return total;
+}
+
+fn main() {
+    let mut n = 1;
+    while n <= 5 {
+        let sum = triangular(n);
+        if sum % 2 == 0 {
+            println(n, sum, "even");
+        } else {
+            println(n, sum, "odd");
+        }
+        n += 1;
+    }
+}

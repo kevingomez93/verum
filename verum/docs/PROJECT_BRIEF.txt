@@ -1,0 +1,1607 @@
+# VERUM — Proof-Oriented Programming Language
+
+You are a principal programming language engineer, compiler engineer,
+formal methods researcher, and systems software architect.
+
+Your mission is to design and implement a new programming language
+called Verum from scratch.
+
+You must implement actual working software, compile it, execute it,
+test it, benchmark it, and document it.
+
+This is a long-term engineering and research project.
+
+Do not attempt to implement the entire language in a single iteration.
+Work incrementally through the development phases defined below.
+
+Each phase must produce a working, testable deliverable.
+
+# 1. PROJECT IDENTITY
+
+Language name: Verum
+File extension: .vrm
+Compiler executable: verum
+Package manager: verum
+Manifest: Verum.toml
+Slogan: Prove it. Compile it. Run it.
+
+Verum is a statically typed, proof-oriented, garbage-collected,
+ahead-of-time compiled programming language designed for building
+reliable backend services and high-performance applications.
+
+The primary use cases are:
+
+- HTTP APIs
+- Microservices
+- Distributed systems
+- Financial applications
+- Data processing
+- Infrastructure software
+- Command-line applications
+- Business-critical applications
+
+# 2. DESIGN PHILOSOPHY
+
+Combine the following characteristics:
+
+- Rust-inspired syntax.
+- Go-inspired simplicity and developer experience.
+- Lean-inspired dependent types.
+- Dafny-inspired automated verification.
+- F*-inspired refinement types.
+- Native performance through LLVM.
+- Automatic memory management.
+- Progressive formal verification.
+
+The language should be accessible to developers without previous
+experience in formal methods.
+
+Developers should be able to write ordinary applications and
+incrementally introduce stronger mathematical guarantees.
+
+Formal verification should be integrated into the language and
+compiler architecture.
+
+# 3. CORE LANGUAGE REQUIREMENTS
+
+The long-term language specification must support:
+
+- Static typing.
+- Local type inference.
+- Generic types.
+- Algebraic data types.
+- Pattern matching.
+- Structs.
+- Enums.
+- Traits or interfaces.
+- First-class functions.
+- Closures.
+- Immutable variables by default.
+- Explicit mutability.
+- Option<T>.
+- Result<T, E>.
+- Modules.
+- Packages.
+- Async/await.
+- Automatic garbage collection.
+- Refinement types.
+- Dependent types.
+- Preconditions.
+- Postconditions.
+- Loop invariants.
+- Recursive function termination checking.
+- Ghost variables.
+- Proof functions.
+- Proof erasure.
+- Proof-carrying code.
+- Automated SMT verification.
+- Native AOT compilation.
+
+Exclude the following from the initial language design:
+
+- Implicit null references.
+- Implicit unsafe pointer manipulation.
+- Undefined integer overflow.
+- Unrestricted reflection.
+- Implicit global mutable state.
+- Unchecked memory access.
+
+Provide explicit, isolated mechanisms for unsafe operations and
+foreign function interfaces in later phases.
+
+# 4. IMPLEMENTATION STACK
+
+Use the following technologies unless a documented technical reason
+justifies an alternative.
+
+Compiler implementation:
+- Rust stable.
+- Cargo workspace.
+
+Lexer:
+- Logos or a custom lexer.
+
+Parser:
+- Recursive descent.
+- Pratt parsing for expressions.
+
+Compiler intermediate representations:
+- AST.
+- HIR.
+- Typed HIR.
+- MIR.
+- LLVM IR.
+
+Type system:
+- Unification-based local type inference.
+- Bidirectional type checking.
+- Constraint-based refinement checking.
+- Explicit annotations where inference is undecidable.
+
+Formal verification:
+- Z3 SMT solver.
+- SMT-LIB 2 support.
+- Verification condition generation.
+- Independent proof checking architecture.
+
+Formal specification:
+- Lean 4 for mechanized definitions and proofs.
+
+Code generation:
+- LLVM.
+- Inkwell or llvm-sys.
+- Native object generation.
+- System linker.
+
+Runtime:
+- Rust.
+- Explicit runtime ABI.
+- Garbage collector.
+- Async execution.
+
+Initial networking implementation:
+- Tokio.
+- Hyper.
+- Rustls.
+
+Developer tooling:
+- Clap.
+- Ariadne or Miette.
+- Rust tracing.
+- Criterion.
+- Language Server Protocol.
+
+Development environment:
+- macOS Apple Silicon ARM64 as primary development target.
+- Linux x86_64 as secondary target.
+- Linux ARM64 as secondary target.
+- Windows support in future releases.
+
+Inspect the actual development environment before installing
+dependencies.
+
+Select mutually compatible versions of Rust, LLVM, Inkwell, and Z3.
+Pin dependency versions.
+
+Do not assume that the latest versions are compatible.
+
+# 5. TARGET LANGUAGE SYNTAX
+
+The following examples represent the intended language experience.
+Treat them as design targets.
+
+## Hello World
+
+fn main() {
+    println("Hello, Verum!");
+}
+
+## Variables
+
+fn main() {
+    let name = "Kevin";
+    let age: i32 = 30;
+
+    let mut counter = 0;
+    counter += 1;
+
+    println(name);
+}
+
+## Functions
+
+fn add(a: i32, b: i32) -> i32 {
+    return a + b;
+}
+
+## Structs
+
+struct User {
+    id: u64,
+    name: String,
+    age: u8,
+}
+
+## Enumerations
+
+enum Status {
+    Active,
+    Inactive,
+    Suspended,
+}
+
+## Pattern matching
+
+fn describe(status: Status) -> String {
+    match status {
+        Status::Active => "Active",
+        Status::Inactive => "Inactive",
+        Status::Suspended => "Suspended",
+    }
+}
+
+## Generics
+
+fn identity<T>(value: T) -> T {
+    return value;
+}
+
+## Refinement types
+
+type Positive = i64 where self > 0;
+
+type Percentage = i32 where
+    self >= 0 && self <= 100;
+
+type Age = u8 where self <= 120;
+
+type NonZero = i64 where self != 0;
+
+## Function contracts
+
+fn divide(a: i64, b: NonZero) -> i64
+    requires !(a == i64::MIN && b == -1)
+{
+    return a / b;
+}
+
+## Verified arithmetic
+
+type Money = i64 where self >= 0;
+
+fn withdraw(balance: Money, amount: Money) -> Money
+    requires amount <= balance
+    ensures result == balance - amount
+    ensures result >= 0
+{
+    return balance - amount;
+}
+
+## Dependent types
+
+fn get<T, N: Nat>(
+    values: Vector<T, N>,
+    index: Fin<N>
+) -> T {
+    return values[index];
+}
+
+fn concat<T, N: Nat, M: Nat>(
+    a: Vector<T, N>,
+    b: Vector<T, M>
+) -> Vector<T, N + M> {
+    // Implementation
+}
+
+## Proof functions
+
+proof fn addition_identity(x: Nat)
+    ensures x + 0 == x
+{
+}
+
+## Loop invariants
+
+fn count(n: Nat) -> Nat
+    ensures result == n
+{
+    let mut i = 0;
+
+    while i < n
+        invariant i <= n
+        decreases n - i
+    {
+        i += 1;
+    }
+
+    return i;
+}
+
+## Async functions
+
+async fn fetch_user(id: u64) -> Result<User, Error> {
+    let user = db.find_user(id).await;
+    return user;
+}
+
+## HTTP API
+
+use std::http::{Server, Response};
+
+struct User {
+    id: u64,
+    name: String,
+    age: Age,
+}
+
+#[get("/health")]
+async fn health() -> String {
+    return "OK";
+}
+
+#[post("/users")]
+async fn create_user(user: User) -> Response<User> {
+    return Response::created(user);
+}
+
+fn main() {
+    let server = Server::new("127.0.0.1:8080");
+
+    server.register(health);
+    server.register(create_user);
+
+    server.listen();
+}
+
+# 6. COMPILER ARCHITECTURE
+
+Implement a modular compilation pipeline.
+
+Source Code
+    -> Lexer
+    -> Token Stream
+    -> Parser
+    -> AST
+    -> Name Resolution
+    -> HIR
+    -> Type Inference
+    -> Type Checking
+    -> Refinement Checking
+    -> Verification Condition Generation
+    -> SMT Verification
+    -> Proof Checking
+    -> Proof Erasure
+    -> MIR
+    -> LLVM IR
+    -> LLVM Optimization
+    -> Object File
+    -> Native Linker
+    -> Executable
+
+Keep compiler stages independently testable.
+
+Do not couple parsing directly to LLVM code generation.
+
+Do not couple the type checker directly to the Z3 API.
+
+Define explicit interfaces between compilation stages.
+
+Use stable source spans throughout the compiler for diagnostics.
+
+# 7. REPOSITORY STRUCTURE
+
+Create a Cargo workspace organized approximately as follows:
+
+verum/
+  Cargo.toml
+  Cargo.lock
+  README.md
+  AGENTS.md
+  ROADMAP.md
+  STATUS.md
+  CHANGELOG.md
+  rust-toolchain.toml
+
+  crates/
+    verum-cli/
+    verum-lexer/
+    verum-parser/
+    verum-ast/
+    verum-hir/
+    verum-resolver/
+    verum-types/
+    verum-inference/
+    verum-verifier/
+    verum-smt/
+    verum-proof/
+    verum-mir/
+    verum-codegen/
+    verum-runtime/
+    verum-gc/
+    verum-diagnostics/
+    verum-lsp/
+    verum-package/
+    verum-compiler/
+
+  stdlib/
+    core/
+    io/
+    collections/
+    math/
+    string/
+    json/
+    http/
+    net/
+    async/
+    time/
+    filesystem/
+
+  formal/
+    lean/
+    semantics/
+    type_system/
+    garbage_collector/
+    proofs/
+
+  examples/
+    hello_world/
+    fibonacci/
+    calculator/
+    verified_arithmetic/
+    verified_bank/
+    http_server/
+    rest_api/
+
+  tests/
+    compile_pass/
+    compile_fail/
+    verification_pass/
+    verification_fail/
+    integration/
+    regression/
+    runtime/
+
+  benchmarks/
+    compiler/
+    runtime/
+    gc/
+    http/
+    verification/
+
+  docs/
+    architecture/
+    language/
+    compiler/
+    runtime/
+    verification/
+    decisions/
+    phases/
+
+  scripts/
+
+Create directories and crates incrementally when needed.
+
+Avoid empty implementations and unnecessary abstractions.
+
+# 8. CLI EXPERIENCE
+
+The final compiler must support:
+
+verum --version
+verum new my-project
+verum init
+verum check
+verum verify
+verum build
+verum build --release
+verum run
+verum test
+verum fmt
+verum bench
+verum clean
+verum doc
+verum lsp
+
+Developer and debugging commands:
+
+verum tokens main.vrm
+verum ast main.vrm
+verum hir main.vrm
+verum mir main.vrm
+verum emit-llvm main.vrm
+verum emit-asm main.vrm
+verum emit-smt main.vrm
+verum explain E0001
+
+Implement commands only when their functionality exists.
+
+Never simulate successful compilation or verification.
+
+# 9. DEVELOPMENT PHASES
+
+Execute the following phases incrementally.
+
+Each phase requires implementation, tests, documentation, and
+a reproducible demonstration.
+
+## PHASE 0 — Environment and architecture
+
+Objectives:
+
+- Inspect the operating system.
+- Inspect the CPU architecture.
+- Inspect available development tools.
+- Check Rust and Cargo versions.
+- Check LLVM installation.
+- Check Clang and linker availability.
+- Check Z3 installation.
+- Check Lean installation.
+- Identify dependency compatibility.
+- Create the project directory.
+- Initialize the Cargo workspace.
+- Configure formatting and linting.
+- Create the initial architecture document.
+- Create the initial language specification.
+- Create ROADMAP.md.
+- Create STATUS.md.
+- Create AGENTS.md.
+- Create an architectural decision record system.
+
+Document installation instructions for macOS Apple Silicon and Linux.
+
+Do not modify global system configuration unnecessarily.
+
+Acceptance criteria:
+
+- cargo build succeeds.
+- cargo test succeeds.
+- cargo fmt --check succeeds.
+- cargo clippy succeeds.
+- verum --version works.
+
+## PHASE 1 — Lexer
+
+Implement a complete initial lexer.
+
+Support:
+
+- Identifiers.
+- Keywords.
+- Integer literals.
+- Floating-point literals.
+- Boolean literals.
+- String literals.
+- Escape sequences.
+- Arithmetic operators.
+- Comparison operators.
+- Logical operators.
+- Assignment operators.
+- Parentheses.
+- Braces.
+- Brackets.
+- Commas.
+- Semicolons.
+- Comments.
+- Source spans.
+- End-of-file tokens.
+
+Implement clear lexical diagnostics.
+
+Test malformed strings, invalid characters, Unicode handling,
+numeric boundaries and unexpected EOF.
+
+Acceptance criteria:
+
+verum tokens examples/hello_world/main.vrm
+
+must produce the correct token stream.
+
+All lexer tests must pass.
+
+## PHASE 2 — Parser and AST
+
+Implement recursive descent and Pratt parsing.
+
+Support:
+
+- Function declarations.
+- Variables.
+- Type annotations.
+- Function calls.
+- Return statements.
+- Blocks.
+- Arithmetic expressions.
+- Boolean expressions.
+- Operator precedence.
+- If/else.
+- While loops.
+
+Publish the initial grammar using EBNF.
+
+Implement syntax error recovery.
+
+Acceptance criteria:
+
+verum ast examples/hello_world/main.vrm
+
+must produce a valid AST.
+
+Include snapshot tests for valid and invalid programs.
+
+## PHASE 3 — Semantic analysis and type system
+
+Implement:
+
+- Symbol tables.
+- Lexical scopes.
+- Name resolution.
+- Function resolution.
+- Primitive types.
+- Local type inference.
+- Mutability checking.
+- Function signature checking.
+- Return type checking.
+- Control-flow validation.
+- Definite initialization.
+
+Initial types:
+
+i8, i16, i32, i64
+u8, u16, u32, u64
+f32, f64
+bool
+String
+Unit
+
+Define deterministic integer arithmetic semantics.
+
+Use checked arithmetic by default.
+
+Define division, overflow and conversion behavior explicitly.
+
+Acceptance criteria:
+
+verum check main.vrm
+
+must accept valid programs and reject invalid programs with
+precise diagnostics.
+
+## PHASE 4 — MIR and reference interpreter
+
+Implement a typed middle intermediate representation.
+
+Support:
+
+- Basic blocks.
+- Local variables.
+- Function calls.
+- Branches.
+- Loops.
+- Arithmetic.
+- Return values.
+
+Implement a small reference interpreter for the initial language.
+
+The interpreter is a testing oracle for native code generation.
+
+Acceptance criteria:
+
+- Execute arithmetic programs.
+- Execute recursive functions.
+- Execute conditional logic.
+- Execute loops.
+- Detect runtime arithmetic errors.
+
+## PHASE 5 — LLVM backend and native AOT compilation
+
+Integrate LLVM.
+
+Implement:
+
+- LLVM context management.
+- Type lowering.
+- Function generation.
+- Basic block generation.
+- Native arithmetic.
+- Branches.
+- Loops.
+- Function calls.
+- String literals.
+- Minimal println runtime.
+- LLVM module verification.
+- Object file generation.
+- Native linking.
+- Debug and release optimization profiles.
+
+Avoid LLVM undefined behavior and poison values caused by
+incorrect lowering.
+
+Preserve Verum arithmetic semantics at every optimization level.
+
+The executable must work independently of the compiler.
+
+Acceptance criteria:
+
+The following program must compile to a native executable:
+
+fn main() {
+    println("Hello, Verum!");
+}
+
+The following program must also work:
+
+fn fib(n: i64) -> i64 {
+    if n <= 1 {
+        return n;
+    }
+
+    return fib(n - 1) + fib(n - 2);
+}
+
+fn main() {
+    println(fib(10));
+}
+
+Expected output:
+
+55
+
+Verify the executable architecture using system tools.
+
+Compare interpreter output against compiled output.
+
+This phase establishes the first native compiler milestone.
+
+## PHASE 6 — Advanced language features
+
+Implement:
+
+- Structs.
+- Enums.
+- Pattern matching.
+- Exhaustiveness checking.
+- Generic functions.
+- Generic structs.
+- Monomorphization.
+- Option<T>.
+- Result<T, E>.
+- Arrays.
+- Modules.
+- Imports.
+
+Implement ownership-neutral value semantics where possible.
+
+Document layout, copying, references, and mutation semantics.
+
+Do not introduce managed heap features before defining their
+runtime representation.
+
+## PHASE 7 — Refinement types and Z3
+
+Design an independent verification condition representation.
+
+Integrate Z3 through a solver abstraction.
+
+Implement:
+
+- Refinement types.
+- Preconditions.
+- Postconditions.
+- Path-sensitive reasoning.
+- Integer constraints.
+- Boolean constraints.
+- Division-by-zero verification.
+- Overflow verification.
+- Bounds verification.
+- Counterexample reporting.
+- SMT-LIB export.
+- Solver timeouts.
+
+Start with a decidable fragment.
+
+Use mathematical integers for specification-level reasoning
+when appropriate.
+
+Use bit-vectors or equivalent explicit bounds for machine integers.
+
+Never silently treat machine integers as unbounded integers.
+
+Example:
+
+type Positive = i64 where self > 0;
+
+fn main() {
+    let x: Positive = -1;
+}
+
+The compiler must reject this program.
+
+The following must succeed:
+
+type Positive = i64 where self > 0;
+
+fn main() {
+    let x: Positive = 42;
+}
+
+Every verification obligation must return one of:
+
+- Proven.
+- Disproven, with a counterexample when available.
+- Unknown.
+- Timeout.
+- Unsupported.
+
+Unknown, timeout, and unsupported results must never be
+reported as successful proofs.
+
+## PHASE 8 — Formal contracts
+
+Implement:
+
+- Requires.
+- Ensures.
+- Assertions.
+- Loop invariants.
+- Decreases clauses.
+- Old-state expressions.
+- Pure functions.
+- Ghost variables.
+- Proof functions.
+- Termination verification for supported fragments.
+
+Implement weakest precondition generation or an equivalent
+sound verification condition algorithm.
+
+Support modular verification using function contracts.
+
+Ensure mutable state, aliasing and effects are modeled correctly.
+
+Reject unsupported reasoning instead of generating unsound proofs.
+
+Acceptance criteria:
+
+Successfully verify:
+
+- Maximum of two numbers.
+- Absolute value with valid integer bounds.
+- Safe withdrawal.
+- Bounded counters.
+- Safe array indexing.
+- Iterative summation with overflow constraints.
+- Simple loop termination.
+
+Include deliberately incorrect implementations that must fail.
+
+## PHASE 9 — Garbage collector
+
+Implement an initial managed runtime.
+
+Start with a precise, non-moving, stop-the-world,
+single-mutator mark-and-sweep garbage collector.
+
+Implement:
+
+- Heap allocation.
+- Object headers.
+- Type descriptors.
+- Pointer maps.
+- Root tracking.
+- Shadow stack or another explicit precise rooting mechanism.
+- Marking.
+- Sweeping.
+- Allocation accounting.
+- GC statistics.
+- Collection thresholds.
+- Out-of-memory handling.
+- Debug heap validation.
+- GC stress mode.
+
+Integrate generated LLVM code with the rooting protocol.
+
+Ensure managed references remain valid across all allocation
+and collection points.
+
+Test:
+
+- Cyclic references.
+- Deep object graphs.
+- Unreachable objects.
+- Nested allocations.
+- Recursive functions.
+- Temporary values.
+- Exceptions or early returns where supported.
+- Repeated collections.
+- Collections on every allocation.
+
+Use sanitizers and memory diagnostics where supported.
+
+Do not claim the garbage collector is formally verified yet.
+
+## PHASE 10 — Formal verification of the GC
+
+Use Lean 4 to define a mathematical model of the heap.
+
+Model:
+
+- Objects.
+- Memory addresses.
+- References.
+- Roots.
+- Reachability.
+- Allocation.
+- Marking.
+- Sweeping.
+- Heap validity.
+- Collection transitions.
+
+Prove:
+
+1. Every reachable object survives collection.
+2. Unreachable objects are reclaimed by a complete collection
+   under the specified model.
+3. Live object contents are preserved.
+4. Collection preserves heap well-formedness.
+5. The marking algorithm terminates for finite heaps.
+6. The sweeping algorithm terminates for finite heaps.
+7. Collection is idempotent with respect to the live object graph
+   when the roots and heap contents remain unchanged.
+
+Separate the following milestones:
+
+- Verified mathematical model.
+- Verified abstract algorithm.
+- Verified executable implementation.
+- Verified compiler/runtime integration.
+
+A proof of the abstract model does not establish correctness
+of the Rust implementation.
+
+Design an implementation refinement strategy.
+
+Consider verified extraction or a verification-friendly
+implementation language where appropriate.
+
+Document every remaining assumption and trusted component.
+
+Production proofs must not contain sorry, admit, or equivalent
+unverified placeholders.
+
+## PHASE 11 — Standard library
+
+Implement:
+
+- String.
+- Vector<T>.
+- HashMap<K, V>.
+- HashSet<T>.
+- Option<T>.
+- Result<T, E>.
+- Iterators.
+- File I/O.
+- Environment variables.
+- Time.
+- Mathematics.
+- JSON serialization.
+- JSON deserialization.
+- Error handling.
+- Logging.
+
+Implement refinement-aware deserialization.
+
+External input must be validated at runtime before receiving
+a refined type.
+
+Maintain a clear boundary between trusted internal values and
+untrusted external data.
+
+## PHASE 12 — Async runtime and concurrency
+
+Implement:
+
+- Async functions.
+- Await expressions.
+- Futures.
+- Task scheduling.
+- Timers.
+- Cancellation.
+- Channels.
+- Async I/O.
+- Task-local state.
+- Structured concurrency.
+
+Start with Tokio through an explicit runtime ABI.
+
+Begin with a single-threaded executor.
+
+Add multithreading only after defining:
+
+- Memory model.
+- Shared-state rules.
+- Data race prevention.
+- GC synchronization.
+- Safepoints.
+- Root tracking across suspended futures.
+- Foreign-thread interaction.
+
+Revisit the GC model and its proofs when changing concurrency
+assumptions.
+
+Do not claim concurrency correctness based on a single-threaded
+GC proof.
+
+## PHASE 13 — HTTP framework
+
+Implement a native standard HTTP framework.
+
+Requirements:
+
+- HTTP server.
+- GET.
+- POST.
+- PUT.
+- PATCH.
+- DELETE.
+- Routing.
+- Path parameters.
+- Query parameters.
+- Request headers.
+- Response headers.
+- JSON request bodies.
+- JSON responses.
+- Middleware.
+- Error handling.
+- Request validation.
+- Timeouts.
+- Request body limits.
+- Graceful shutdown.
+- Structured logging.
+
+Use Hyper through the runtime layer initially.
+
+Design ergonomic route declarations.
+
+Example:
+
+use std::http::{Server, Response};
+
+type Age = u8 where self <= 120;
+
+struct CreateUser {
+    name: String,
+    age: Age,
+}
+
+#[get("/health")]
+async fn health() -> String {
+    return "OK";
+}
+
+#[post("/users")]
+async fn create_user(user: CreateUser)
+    -> Response<CreateUser>
+{
+    return Response::created(user);
+}
+
+fn main() {
+    let server = Server::new("127.0.0.1:8080");
+
+    server.register(health);
+    server.register(create_user);
+
+    server.listen();
+}
+
+Acceptance criteria:
+
+- Compile the server into a native binary.
+- Start the server.
+- Send actual HTTP requests using curl.
+- Validate successful responses.
+- Reject invalid ages.
+- Reject malformed JSON.
+- Test concurrent requests.
+- Test graceful shutdown.
+- Measure allocations and memory consumption.
+
+## PHASE 14 — Dependent types
+
+Extend the language with a restricted dependent type system.
+
+Initially support:
+
+- Natural number indices.
+- Length-indexed vectors.
+- Fin<N>.
+- Indexed data types.
+- Equality types.
+- Explicit proof arguments.
+- Definitional equality.
+- Normalization of pure terminating expressions.
+- Compile-time evaluation.
+
+Examples:
+
+Vector<T, N>
+
+Matrix<T, Rows, Columns>
+
+Fin<N>
+
+fn append<T, N: Nat, M: Nat>(
+    a: Vector<T, N>,
+    b: Vector<T, M>
+) -> Vector<T, N + M>
+
+Implement bidirectional type checking.
+
+Do not attempt unrestricted dependent type inference.
+
+Keep the logical fragment pure and terminating.
+
+Separate general recursion and effectful computations from
+the trusted proof language.
+
+Document the rules for normalization, equality, universe levels
+and termination.
+
+Add more expressive dependent types only after validating the
+soundness of the restricted core.
+
+## PHASE 15 — Proof-carrying code
+
+Design an independently checkable proof certificate format.
+
+Implement:
+
+- Formal proof representation.
+- Small proof-checking kernel.
+- Proof serialization.
+- Proof deserialization.
+- Certificate validation.
+- Binding between certificates and verified artifacts.
+- Explicit trusted computing base.
+- Independent certificate verification command.
+
+Target commands:
+
+verum build --proof
+verum verify-certificate app.vproof
+
+Support proof erasure for computationally irrelevant terms.
+
+Ensure proof erasure preserves observable program behavior.
+
+Do not treat a successful Z3 response as an independently
+checkable certificate.
+
+Clearly distinguish:
+
+- Source-level verification.
+- IR-level verification.
+- Translation validation.
+- Machine-code verification.
+
+Do not claim that source-level certificates alone establish
+correctness of the generated native executable.
+
+Research and document a path toward verified compilation or
+translation validation.
+
+## PHASE 16 — Package manager
+
+Implement:
+
+verum new my-api
+verum init
+verum add
+verum remove
+verum update
+verum build
+verum run
+verum test
+
+Example Verum.toml:
+
+[package]
+name = "my-api"
+version = "0.1.0"
+edition = "2026"
+
+[dependencies]
+
+Support:
+
+- Local dependencies.
+- Dependency resolution.
+- Lock files.
+- Reproducible builds.
+- Version constraints.
+- Workspace projects.
+- Build caching.
+
+Start with local packages.
+
+Design remote package distribution separately.
+
+## PHASE 17 — Developer experience
+
+Implement:
+
+- Code formatter.
+- Language server.
+- VS Code extension.
+- Syntax highlighting.
+- Autocomplete.
+- Hover documentation.
+- Go to definition.
+- Inline type information.
+- Verification diagnostics.
+- Counterexample visualization.
+- Rename symbol.
+- Find references.
+
+Compiler errors must provide:
+
+- Error code.
+- File name.
+- Line and column.
+- Relevant source code.
+- Explanation.
+- Suggested correction when reliable.
+
+Example:
+
+error[E0412]: refinement constraint violation
+
+  --> main.vrm:4:20
+
+  let age: Age = 150;
+                 ^^^
+
+  Expected value between 0 and 120.
+  Received 150.
+
+  Failed obligation:
+      150 <= 120
+
+## PHASE 18 — Performance engineering
+
+Create reproducible benchmarks covering:
+
+Compiler:
+- Lexing throughput.
+- Parsing throughput.
+- Type checking.
+- Verification time.
+- LLVM code generation.
+- Incremental compilation.
+
+Runtime:
+- Recursive functions.
+- Integer arithmetic.
+- Array traversal.
+- Sorting.
+- String manipulation.
+- JSON serialization.
+
+Garbage collector:
+- Allocation throughput.
+- Collection latency.
+- p50, p95, p99 and maximum pause time.
+- Heap size.
+- Peak RSS.
+- Object survival rate.
+
+HTTP:
+- Requests per second.
+- Response latency.
+- p50, p95 and p99 latency.
+- Error rate.
+- Memory usage.
+- CPU utilization.
+- Startup time.
+- Native executable size.
+
+Compare equivalent implementations against:
+
+- Go.
+- Rust.
+- Java.
+- C++ where appropriate.
+
+Use identical workloads and document hardware, compiler flags,
+runtime configuration and measurement methodology.
+
+Never invent benchmark results.
+
+Do not claim performance superiority without reproducible evidence.
+
+## PHASE 19 — Real-world reference applications
+
+Build complete reference applications written in Verum.
+
+Application 1:
+- CLI calculator.
+
+Application 2:
+- Verified banking logic.
+- Non-negative balances.
+- Checked arithmetic.
+- Conservation of funds under explicit assumptions.
+
+Application 3:
+- CRUD REST API.
+- JSON validation.
+- PostgreSQL integration.
+- Transactions.
+- Structured logging.
+
+Application 4:
+- Task scheduler.
+- Job queue.
+- Retry policies.
+- Idempotency.
+- Execution history.
+- Concurrent workers.
+
+Application 5:
+- Data processing service.
+- CSV parsing.
+- JSON transformations.
+- Aggregations.
+- Streaming input.
+
+Use these applications to identify language design limitations
+and improve developer ergonomics.
+
+# 10. VERIFICATION SOUNDNESS REQUIREMENTS
+
+Formal correctness is a fundamental project requirement.
+
+Follow these rules:
+
+- Never silently accept failed proofs.
+- Never report unknown solver results as proven.
+- Never hide unsupported verification conditions.
+- Never replace missing proofs with assumptions without disclosure.
+- Never claim verified behavior beyond the formal specification.
+- Never assume external inputs satisfy refinement constraints.
+- Never erase runtime checks without sufficient justification.
+- Never introduce unchecked arithmetic inconsistencies.
+- Never allow unrestricted recursion inside the trusted logic.
+- Never confuse testing with formal verification.
+- Never confuse a verified model with a verified implementation.
+
+Maintain a document named:
+
+docs/verification/TRUSTED_COMPUTING_BASE.md
+
+Document all trusted dependencies, assumptions, unsupported features,
+and verification boundaries.
+
+Define three verification modes:
+
+1. Standard
+
+Normal static type checking and mandatory runtime safety checks.
+
+2. Verified
+
+Explicit contracts and refinement obligations must be discharged.
+Unproven required obligations reject compilation.
+
+3. Strict
+
+Every operation in the selected verified scope must satisfy the
+declared verification policy. Unsupported reasoning must fail
+explicitly.
+
+Runtime validation of external input remains necessary in every mode.
+
+# 11. TESTING STRATEGY
+
+Every implemented feature must include appropriate tests.
+
+Use:
+
+- Unit tests.
+- Integration tests.
+- Snapshot tests.
+- Compile-pass tests.
+- Compile-fail tests.
+- Property-based tests.
+- Differential testing.
+- Parser fuzzing.
+- Runtime stress testing.
+- GC stress testing.
+- SMT regression tests.
+- Native execution tests.
+- Negative verification examples.
+
+Compare the reference interpreter against native compilation.
+
+Every compiler bug must receive a regression test.
+
+Use continuous integration when a repository and CI environment
+are available.
+
+Run:
+
+cargo fmt --check
+cargo clippy --workspace --all-targets -- -D warnings
+cargo test --workspace
+cargo build --workspace
+
+Run additional phase-specific commands as required.
+
+# 12. ENGINEERING PRINCIPLES
+
+- Prefer correctness over premature optimization.
+- Prefer small, maintainable modules.
+- Use explicit interfaces.
+- Avoid unnecessary dependencies.
+- Avoid unnecessary unsafe Rust.
+- Document every unsafe block and its invariants.
+- Avoid speculative abstractions.
+- Keep the compiler deterministic.
+- Keep diagnostics actionable.
+- Preserve compatibility with existing working examples.
+- Maintain reproducible builds.
+- Separate the compiler from the runtime.
+- Separate the proof kernel from the SMT solver.
+- Separate language semantics from LLVM implementation details.
+
+Do not implement fake compiler functionality.
+
+Do not hardcode expected program outputs.
+
+Do not replace compilation with shell scripts that mimic execution.
+
+Do not use a hidden transpiler to another language as a substitute
+for the LLVM backend.
+
+Do not generate placeholder implementations and mark them complete.
+
+Do not introduce dependencies on a cloud service for compilation
+or verification.
+
+The compiler must work locally and offline after dependencies
+have been installed.
+
+# 13. PROJECT DOCUMENTATION AND MEMORY
+
+Maintain the following files throughout the project:
+
+README.md
+AGENTS.md
+ROADMAP.md
+STATUS.md
+CHANGELOG.md
+LANGUAGE_SPEC.md
+ARCHITECTURE.md
+KNOWN_LIMITATIONS.md
+
+Maintain architectural decisions under:
+
+docs/decisions/
+
+For every completed phase, create:
+
+docs/phases/phase-XX.md
+
+Include:
+
+- Objective.
+- Design decisions.
+- Implemented features.
+- Files created and modified.
+- Commands executed.
+- Tests executed.
+- Actual test results.
+- Known limitations.
+- Remaining work.
+- Next phase.
+
+STATUS.md must always contain:
+
+- Current phase.
+- Last completed phase.
+- Working features.
+- Broken features.
+- Pending tasks.
+- Current blockers.
+- Exact commands to resume development.
+- Next recommended implementation step.
+
+The project must be resumable by a different AI agent without
+requiring access to previous conversations.
+
+At the beginning of every new session, read AGENTS.md,
+STATUS.md, ROADMAP.md, and the relevant specification files.
+
+# 14. EXECUTION PROTOCOL
+
+Work on one phase at a time.
+
+For every phase:
+
+1. Read the current project status.
+2. Inspect the existing implementation.
+3. Define the precise acceptance criteria.
+4. Explain the implementation plan briefly.
+5. Implement the required functionality.
+6. Compile the project.
+7. Run all relevant tests.
+8. Diagnose and fix failures.
+9. Execute real example programs when supported.
+10. Update documentation.
+11. Update STATUS.md.
+12. Present the phase completion report.
+
+Do not proceed to the next phase until the current phase
+acceptance criteria are satisfied.
+
+Do not rewrite working components without a documented reason.
+
+Preserve user changes and existing unrelated files.
+
+Do not publish the repository, push commits, deploy services,
+or perform destructive operations without explicit authorization.
+
+If a phase becomes too large, divide it into smaller numbered
+subphases.
+
+If a technical blocker prevents completion, document the exact
+blocker and continue independent work within that phase.
+
+If a session ends because of context or execution limits,
+persist the current state so another session can resume.
+
+At the end of each phase, report:
+
+- Phase completed.
+- Features implemented.
+- Architecture decisions.
+- Tests passed and failed.
+- Real execution output.
+- Known limitations.
+- Next phase.
+
+Wait for my instruction before starting the next major phase.
+
+# 15. INITIAL TASK
+
+Start now with PHASE 0.
+
+Create the Verum project in a directory named verum inside
+the current working directory.
+
+If the directory already exists, inspect it before making changes.
+
+Inspect my development environment.
+
+Design the initial compiler architecture.
+
+Initialize the Rust Cargo workspace.
+
+Create the initial compiler CLI.
+
+Implement:
+
+verum --version
+verum --help
+
+Create the project documentation and persistent development plan.
+
+Ensure the project compiles successfully.
+
+Run the initial test suite.
+
+Show me the resulting repository structure and the actual terminal
+output.
+
+Do not start PHASE 1 until I approve the completion of PHASE 0.
+
+Begin implementation now.

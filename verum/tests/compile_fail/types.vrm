@@ -1,0 +1,10 @@
+fn accepts(value: u8) -> bool {
+    return value > 0;
+}
+
+fn main() {
+    let π: i32 = 3;
+    accepts(π);
+    let enabled: bool = "yes";
+    while 1 {}
+}

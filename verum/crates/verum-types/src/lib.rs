@@ -1,0 +1,170 @@
+//! Resolution, checking and specialization for a Verum compilation unit.
+
+mod arithmetic;
+mod catalog;
+mod specialize;
+pub use catalog::{Layout, Variant};
+pub use specialize::Instance;
+mod flow;
+mod infer;
+mod resolve;
+mod unify;
+
+pub use arithmetic::magnitude;
+
+use std::{borrow::Cow, collections::BTreeMap, fmt};
+
+use verum_ast::{Expr, Expression, Program};
+use verum_diagnostics::{Diagnostic, Span};
+use verum_parser::Parsed;
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
+pub enum Type {
+    I8,
+    I16,
+    I32,
+    I64,
+    U8,
+    U16,
+    U32,
+    U64,
+    F32,
+    F64,
+    Bool,
+    String,
+    Unit,
+    Param(usize),
+    Aggregate(usize),
+}
+
+impl Type {
+    pub fn bounds(self) -> Option<(i128, i128)> {
+        let (signed, bits) = match self {
+            Self::I8 => (true, 8),
+            Self::I16 => (true, 16),
+            Self::I32 => (true, 32),
+            Self::I64 => (true, 64),
+            Self::U8 => (false, 8),
+            Self::U16 => (false, 16),
+            Self::U32 => (false, 32),
+            Self::U64 => (false, 64),
+            _ => return None,
+        };
+        let limit = 1_i128 << (bits - i32::from(signed));
+        Some((if signed { -limit } else { 0 }, limit - 1))
+    }
+
+    fn float(self) -> bool {
+        matches!(self, Self::F32 | Self::F64)
+    }
+}
+
+impl fmt::Display for Type {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match self {
+            Self::Param(i) => write!(f, "T{i}"),
+            Self::Aggregate(i) => write!(f, "A{i}"),
+            Self::String | Self::Unit => write!(f, "{self:?}"),
+            _ => f.write_str(&format!("{self:?}").to_ascii_lowercase()),
+        }
+    }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
+pub struct LocalId(pub usize);
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Callee {
+    /// Source-order index in Program::functions and Resolved::signatures.
+    Function(usize),
+    Println,
+}
+
+#[derive(Debug, PartialEq, Eq)]
+pub struct Signature {
+    pub params: Vec<Type>,
+    pub result: Type,
+}
+
+#[derive(Debug, PartialEq, Eq)]
+pub struct Local {
+    pub declaration: Span,
+    pub mutable: bool,
+    pub annotation: Option<Type>,
+}
+
+/// Resolved HIR reuses the original syntax with source-keyed side tables.
+/// Every span belongs to this one immutable program snapshot.
+#[derive(Debug, PartialEq, Eq)]
+pub struct Resolved<'a> {
+    pub program: &'a Program,
+    pub signatures: Vec<Signature>,
+    pub locals: Vec<Local>,
+    /// Parameters, bindings, references and assignment targets.
+    pub names: BTreeMap<Span, LocalId>,
+    /// Call expression span to its statically resolved target.
+    pub calls: BTreeMap<Span, Callee>,
+    pub constructors: BTreeMap<Span, (Type, Option<usize>)>,
+    pub explicit: BTreeMap<Span, Vec<Type>>,
+    pub patterns: BTreeMap<Span, String>,
+}
+
+#[derive(Debug, PartialEq, Eq)]
+pub struct TypedProgram<'a> {
+    pub resolved: Resolved<'a>,
+    pub layouts: Vec<Layout>,
+    pub projections: BTreeMap<Span, usize>,
+    pub arguments: BTreeMap<Span, Vec<Type>>,
+    pub instances: Vec<Instance>,
+    /// Indexed by LocalId.
+    pub local_types: Vec<Type>,
+    /// Value expressions only. Direct callees are symbols in the call table.
+    pub expression_types: BTreeMap<Span, Type>,
+}
+
+/// Do not pass recovered syntax or incomplete symbol tables to later stages.
+pub fn check(parsed: &Parsed) -> Result<TypedProgram<'_>, Vec<Diagnostic>> {
+    if !parsed.errors.is_empty() {
+        return Err(parsed.errors.clone());
+    }
+    let mut errors = Vec::new();
+    let mut catalog = catalog::Catalog::new(&parsed.program, &mut errors);
+    let resolved = resolve::resolve(&parsed.program, &mut errors, &mut catalog);
+    if errors.is_empty() {
+        flow::validate(&resolved, &mut errors);
+        let before = errors.len();
+        let mut typed = infer::infer(resolved, &mut errors, &mut catalog);
+        if before == errors.len() {
+            arithmetic::validate(&typed, &mut errors);
+        }
+        if errors.is_empty() {
+            catalog.layouts = std::mem::take(&mut typed.layouts);
+            specialize::expand(&mut typed, &mut catalog).map_err(|e| vec![e])?;
+            typed.layouts = catalog.layouts;
+            return Ok(typed);
+        }
+    }
+    errors.sort_by_key(|d| (d.span, d.code));
+    Err(errors)
+}
+
+fn error(
+    span: Span,
+    code: &'static str,
+    message: impl Into<Cow<'static, str>>,
+    help: &'static str,
+) -> Diagnostic {
+    Diagnostic {
+        span,
+        code,
+        message: message.into(),
+        help,
+    }
+}
+
+fn ungroup(mut expr: &Expr) -> &Expr {
+    while let Expression::Group(inner) = &expr.value {
+        expr = inner;
+    }
+    expr
+}
