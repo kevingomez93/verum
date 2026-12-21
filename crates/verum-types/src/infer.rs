@@ -158,6 +158,7 @@ impl Context<'_, '_> {
 
     fn statement(&mut self, stmt: &Stmt, result: Type) {
         match &stmt.value {
+            Statement::Specification(_) => {}
             Statement::Let { name, init, .. } => {
                 if let Some(expr) = init {
                     let id = self.hir.names[&name.span].0;
@@ -212,7 +213,9 @@ impl Context<'_, '_> {
                     self.statement(branch, result);
                 }
             }
-            Statement::While { condition, body } => {
+            Statement::While {
+                condition, body, ..
+            } => {
                 self.expect(condition, Known(Type::Bool));
                 self.block(body, result);
             }

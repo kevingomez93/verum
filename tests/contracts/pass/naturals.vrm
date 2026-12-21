@@ -1,0 +1,25 @@
+// The design examples use Nat. This phase uses a checked, bounded domain.
+type Nat = u64 where self >= 0;
+
+proof fn addition_identity(x: Nat)
+    ensures x + 0 == x
+{
+}
+
+fn count(n: Nat) -> Nat
+    ensures result == n
+{
+    let mut i = 0;
+    while i < n
+        invariant i <= n
+        decreases n - i
+    {
+        i += 1;
+    }
+    return i;
+}
+
+fn main() {
+    proof addition_identity(42);
+    println(count(42));
+}

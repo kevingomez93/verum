@@ -5,7 +5,31 @@ mod lower;
 
 use std::sync::Arc;
 
-pub use lower::lower;
+pub use lower::{lower, lower_for_verification};
+use std::collections::BTreeMap;
+
+#[derive(Debug, Clone, Copy)]
+pub enum Binding {
+    Local(Slot),
+    Ghost(Span),
+}
+
+#[derive(Debug)]
+pub enum Event {
+    Spec(verum_ast::Specification),
+    LoopStart(Box<verum_ast::LoopContract>, Vec<Slot>),
+    LoopBody,
+    BackEdge,
+    LoopExit,
+}
+
+#[derive(Debug)]
+pub struct Point {
+    pub event: Event,
+    pub span: Span,
+    pub scope: BTreeMap<String, Binding>,
+}
+pub type Points = BTreeMap<(usize, usize), Vec<Point>>;
 pub use verum_ast::{BinaryOp, UnaryOp};
 use verum_diagnostics::Span;
 pub use verum_types::{Callee, Layout, LocalId, Type};
@@ -50,6 +74,36 @@ impl Program {
         }
         seen.into_iter().map(|id| (id, &self.layouts[id]))
     }
+    /// Drop verified proof functions and their metadata before execution.
+    /// A live call into a removed function is an invalid erasure request.
+    pub fn erase_proofs(&mut self) -> Result<(), Span> {
+        let mut index = 0;
+        let remap = self
+            .functions
+            .iter()
+            .map(|f| {
+                if f.proof {
+                    None
+                } else {
+                    index += 1;
+                    Some(index - 1)
+                }
+            })
+            .collect::<Vec<_>>();
+        for f in &mut self.functions {
+            if f.proof {
+                continue;
+            }
+            f.points.clear();
+            for i in f.blocks.iter_mut().flat_map(|b| &mut b.instructions) {
+                if let Operation::Call(Callee::Function(id), _) = &mut i.operation {
+                    *id = remap[*id].ok_or(i.span)?;
+                }
+            }
+        }
+        self.functions.retain(|f| !f.proof);
+        Ok(())
+    }
     pub fn span(&self) -> Span {
         self.span
     }
@@ -57,6 +111,9 @@ impl Program {
 
 #[derive(Debug)]
 pub struct Function {
+    pub proof: bool,
+    /// Proof metadata indexed by block and position before an instruction or terminator.
+    pub points: Points,
     pub name: String,
     pub span: Span,
     /// Parameters occupy the first `arity` slots in declaration order.

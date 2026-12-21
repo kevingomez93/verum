@@ -434,3 +434,15 @@ fn ill_typed_aggregates_never_reach_the_backend() {
         assert!(!case.0.join("target").exists());
     }
 }
+
+#[test]
+fn erased_proofs_keep_function_indices_and_effects_in_both_profiles() {
+    Case::new(include_str!("../../../examples/contracts/main.vrm"))
+        .compare(Some(b"7 9 42 10 5 55 0\n"), None);
+    Case::new(
+        "proof fn ok() ensures true {}
+        fn emit(x:i32)->i32 ensures result==x {println(x);return x;}
+        fn main(){proof ok(); let n=emit(42); assert n==42; println(n);}",
+    )
+    .compare(Some(b"42\n42\n"), None);
+}

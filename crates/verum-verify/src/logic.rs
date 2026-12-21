@@ -2,7 +2,15 @@
 //! explicit. Logical arithmetic widens before every operation.
 use super::{Result, unsupported};
 use verum_ast::{BinaryOp as B, Expr, Expression as E, UnaryOp as U};
-use verum_types::{Type, magnitude};
+use verum_types::{Type, TypedProgram, magnitude};
+
+pub type Env<'a> = &'a [(&'a str, Term)];
+
+#[derive(Clone, Copy, Default)]
+pub struct Context<'a> {
+    pub old: Option<Env<'a>>,
+    pub typed: Option<&'a TypedProgram<'a>>,
+}
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Sort {
@@ -80,14 +88,41 @@ impl Graph {
             self.push(sort, Node::Extend(x))
         }
     }
-    pub fn predicate(&mut self, e: &Expr, env: &[(&str, Term)]) -> Result<Term> {
-        let t = self.spec(e, env)?;
+    fn argument(&mut self, arg: &Expr, t: Term, ty: Type) -> Result<Term> {
+        let bad = || unsupported(arg.span, "expected an argument of the declared scalar type");
+        let sort = Sort::machine(ty).ok_or_else(bad)?;
+        if let E::Integer(raw) = &arg.value {
+            let n = magnitude(raw).ok_or_else(bad)?;
+            let (_, max) = ty.bounds().ok_or_else(bad)?;
+            if n <= max {
+                return Ok(self.integer(n, sort));
+            }
+            return Err(bad());
+        }
+        if let E::Unary { op, operand } = &arg.value
+            && op.value == U::Negate
+            && let E::Integer(raw) = &operand.value
+        {
+            let n = -magnitude(raw).ok_or_else(bad)?;
+            let (min, _) = ty.bounds().ok_or_else(bad)?;
+            if n >= min {
+                return Ok(self.integer(n, sort));
+            }
+            return Err(bad());
+        }
+        if t.sort != sort {
+            return Err(bad());
+        }
+        Ok(t)
+    }
+    pub fn predicate(&mut self, e: &Expr, env: Env, cx: Context) -> Result<Term> {
+        let t = self.spec(e, env, cx)?;
         if t.sort != Sort::Bool {
             return Err(unsupported(e.span, "a predicate must be boolean"));
         }
         Ok(t)
     }
-    fn spec(&mut self, e: &Expr, env: &[(&str, Term)]) -> Result<Term> {
+    pub fn spec(&mut self, e: &Expr, env: Env, cx: Context) -> Result<Term> {
         let bad = || unsupported(e.span, "invalid or unsupported predicate expression");
         let signed_width = |x: Term| match x.sort {
             Sort::Bits(w, s) => Ok(w + u32::from(!s)),
@@ -109,14 +144,62 @@ impl Graph {
                 .find(|(name, _)| *name == n)
                 .map(|p| p.1)
                 .ok_or_else(|| unsupported(e.span, &format!("unknown specification name '{n}'")))?,
+            E::Call { callee, args } => {
+                let E::Name(name) = &callee.value else {
+                    return Err(bad());
+                };
+                if name == "old" {
+                    let [arg] = args.as_slice() else {
+                        return Err(bad());
+                    };
+                    return self.spec(arg, cx.old.ok_or_else(bad)?, Context { old: None, ..cx });
+                }
+                // Only total, single-expression, non-recursive definitions may
+                // expand inside logic. Their machine safety is proved separately.
+                let typed = cx.typed.ok_or_else(bad)?;
+                let (id, fun) = typed
+                    .resolved
+                    .program
+                    .functions
+                    .iter()
+                    .enumerate()
+                    .find(|(_, f)| {
+                        f.value.module.is_empty() && f.value.pure && &f.value.name.value == name
+                    })
+                    .ok_or_else(|| unsupported(e.span, "expected a root pure function"))?;
+                let f = &fun.value;
+                let [stmt] = f.body.value.as_slice() else {
+                    return Err(bad());
+                };
+                let verum_ast::Statement::Return(Some(expr)) = &stmt.value else {
+                    return Err(bad());
+                };
+                if args.len() != f.params.len() || !f.requires.is_empty() {
+                    return Err(bad());
+                }
+                let mut actual = vec![];
+                for ((arg, p), &ty) in args
+                    .iter()
+                    .zip(&f.params)
+                    .zip(&typed.resolved.signatures[id].params)
+                {
+                    if typed.resolved.aliases.contains_key(&p.value.ty.value) {
+                        return Err(bad());
+                    }
+                    let t = self.spec(arg, env, cx)?;
+                    let value = self.argument(arg, t, ty)?;
+                    actual.push((p.value.name.value.as_str(), value));
+                }
+                self.spec(expr, &actual, Context::default())?
+            }
             E::Boolean(b) => self.boolean(*b),
             E::Integer(raw) => {
                 let v = magnitude(raw).ok_or_else(bad)?;
                 self.integer(v, Sort::Bits(129 - v.leading_zeros(), true))
             }
-            E::Group(x) => self.spec(x, env)?,
+            E::Group(x) => self.spec(x, env, cx)?,
             E::Unary { op, operand } => {
-                let x = self.spec(operand, env)?;
+                let x = self.spec(operand, env, cx)?;
                 match op.value {
                     U::Not if x.sort == Sort::Bool => self.not(x),
                     U::Positive if x.sort != Sort::Bool => x,
@@ -132,8 +215,8 @@ impl Graph {
                 }
             }
             E::Binary { op, left, right } => {
-                let a = self.spec(left, env)?;
-                let b = self.spec(right, env)?;
+                let a = self.spec(left, env, cx)?;
+                let b = self.spec(right, env, cx)?;
                 if a.sort == Sort::Bool
                     && b.sort == Sort::Bool
                     && matches!(op.value, B::And | B::Or | B::Equal | B::NotEqual)

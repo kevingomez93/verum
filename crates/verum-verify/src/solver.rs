@@ -158,5 +158,12 @@ fn decode(text: &str, values: &[(&str, Term)]) -> Option<String> {
     if words.next().is_some() {
         return None;
     }
-    Some(format!("counterexample: {}", assignments.join(", ")))
+    // Loop heads and function summaries range over abstract states. A
+    // failing model can expose a weak invariant or an incomplete contract.
+    let kind = if values.iter().any(|(name, _)| name.contains('@')) {
+        "abstract counterexample"
+    } else {
+        "counterexample"
+    };
+    Some(format!("{kind}: {}", assignments.join(", ")))
 }

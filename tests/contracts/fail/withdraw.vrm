@@ -1,0 +1,6 @@
+fn withdraw(balance:u32, amount:u32) -> u32
+    requires amount <= balance
+    ensures result == old(balance) - amount
+{
+    return balance;
+}

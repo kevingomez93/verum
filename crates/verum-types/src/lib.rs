@@ -38,6 +38,9 @@ pub enum Type {
 }
 
 impl Type {
+    pub fn scalar(name: &str) -> Option<Self> {
+        catalog::primitive(name).filter(|t| t.bounds().is_some() || *t == Type::Bool)
+    }
     pub fn integer_limits(name: &str) -> Option<(i128, i128)> {
         catalog::primitive(name)?.bounds()
     }

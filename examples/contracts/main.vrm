@@ -1,0 +1,93 @@
+type Money = i64 where self >= 0;
+
+pure fn nonnegative(x: i64) -> bool {
+    return x >= 0;
+}
+
+proof fn difference(balance: i64, debit: i64)
+    requires balance >= debit
+    ensures balance - debit >= 0
+{
+    assert balance - debit >= 0;
+}
+
+fn maximum(a: i32, b: i32) -> i32
+    ensures result >= a && result >= b
+    ensures result == a || result == b
+{
+    if a > b { return a; }
+    return b;
+}
+
+fn absolute(x: i64) -> i64
+    requires x != i64::MIN
+    ensures nonnegative(result)
+    ensures result == x || result == -x
+{
+    if x < 0 { return -x; }
+    return x;
+}
+
+fn withdraw(balance: Money, debit: Money) -> Money
+    requires debit <= balance
+    ensures result == old(balance) - debit
+{
+    proof difference(balance, debit);
+    ghost let expected = balance - debit;
+    let remaining = balance - debit;
+    assert expected == remaining;
+    return remaining;
+}
+
+fn count(n: u8) -> u8
+    ensures result == n
+{
+    let mut i: u8 = 0;
+    while i < n
+        invariant old(i) == 0 && i <= n
+        decreases n - i
+    {
+        i += 1;
+    }
+    return i;
+}
+
+fn read(values: [i32; 3], index: i32) -> i32
+    requires index >= 0 && index < 3
+{
+    return values[index];
+}
+
+fn sum(n: u16) -> u16
+    requires n <= 100
+    ensures result * 2 == n * (n + 1)
+{
+    let mut i: u16 = 0;
+    let mut total: u16 = 0;
+    while i < n
+        invariant i <= n
+        invariant total <= i * 100
+        invariant total * 2 == i * (i + 1)
+        decreases n - i
+    {
+        i += 1;
+        total += i;
+    }
+    return total;
+}
+
+fn countdown(n: u8) -> u8
+    ensures result == 0
+    decreases n
+{
+    if n == 0 { return 0; }
+    return countdown(n - 1);
+}
+
+fn main() {
+    let m = maximum(-2, 7);
+    assert m == 7;
+    let amount = withdraw(50, 8);
+    assert amount == 42;
+    println(m, absolute(-9), amount, count(10), read([3, 5, 7], 1), sum(10), countdown(4));
+}

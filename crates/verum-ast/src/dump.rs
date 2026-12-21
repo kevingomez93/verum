@@ -70,7 +70,17 @@ impl Display for Program {
                 f,
                 1,
                 func.span,
-                format_args!("Function {}", path(&func.value.module, &name.value)),
+                format_args!(
+                    "{}Function {}",
+                    if func.value.pure {
+                        "Pure "
+                    } else if func.value.proof {
+                        "Proof "
+                    } else {
+                        ""
+                    },
+                    path(&func.value.module, &name.value)
+                ),
             )?;
             for g in generics {
                 line(f, 2, g.span, format_args!("Generic {}", g.value))?;
@@ -95,6 +105,10 @@ impl Display for Program {
                     line(f, 2, e.span, tag)?;
                     expression(f, 3, e)?;
                 }
+            }
+            if let Some(e) = &func.value.decreases {
+                line(f, 2, e.span, "Decreases")?;
+                expression(f, 3, e)?;
             }
             block(f, 2, body)?;
         }
@@ -177,9 +191,42 @@ fn statement(f: &mut Formatter<'_>, d: usize, stmt: &Stmt) -> fmt::Result {
                 statement(f, d + 2, branch)?;
             }
         }
-        While { condition, body } => {
+        Specification(s) => match s {
+            crate::Specification::Assert(x) => {
+                line(f, d, span, "Assert")?;
+                expression(f, d + 1, x)?;
+            }
+            crate::Specification::Ghost(n, ty, x) => {
+                line(f, d, span, format_args!("Ghost {}", n.value))?;
+                if let Some(ty) = ty {
+                    line(f, d + 1, ty.span, format_args!("Type {}", ty.value))?;
+                }
+                expression(f, d + 1, x)?;
+            }
+            crate::Specification::Proof(n, args) => {
+                line(f, d, span, format_args!("ProofCall {}", n.value))?;
+                for arg in args {
+                    expression(f, d + 1, arg)?;
+                }
+            }
+        },
+        While {
+            condition,
+            body,
+            contract,
+        } => {
             line(f, d, span, "While")?;
             expression(f, d + 1, condition)?;
+            if let Some(c) = contract {
+                for e in &c.invariants {
+                    line(f, d + 1, e.span, "Invariant")?;
+                    expression(f, d + 2, e)?;
+                }
+                if let Some(e) = &c.decreases {
+                    line(f, d + 1, e.span, "Decreases")?;
+                    expression(f, d + 2, e)?;
+                }
+            }
             block(f, d + 1, body)?;
         }
     }

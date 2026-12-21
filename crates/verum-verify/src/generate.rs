@@ -1,12 +1,12 @@
 //! Each function is checked for arbitrary inputs satisfying its domain.
-//! Calls are also executed inline with their actual arguments. No postcondition
-//! is imported as an axiom. Forks preserve locals, continuation and path.
+//! A contracted call uses its summary after checking its inputs. Every body
+//! must independently establish its summary. Unspecified calls are inlined.
 use super::{
     Conditions, Obligation, Result,
-    logic::{Node, Sort, Term},
+    logic::{Context, Node, Sort, Term},
     unsupported,
 };
-use std::sync::Arc;
+use std::{collections::BTreeMap, sync::Arc};
 use verum_ast::Function;
 use verum_diagnostics::Span;
 use verum_mir::{
@@ -33,6 +33,9 @@ impl Symbol {
 
 #[derive(Clone)]
 struct Frame {
+    ghosts: BTreeMap<Span, Term>,
+    loops: Vec<contracts::Active>,
+    rank: Option<Term>,
     function: usize,
     block: usize,
     pc: usize,
@@ -72,6 +75,16 @@ struct Generator<'a> {
 pub fn generate(typed: &TypedProgram<'_>) -> Result<(mir::Program, Vec<Conditions>)> {
     let src = typed.resolved.program;
     for f in &src.functions {
+        if f.value
+            .body
+            .value
+            .iter()
+            .map(super::policy::count)
+            .sum::<usize>()
+            > 1024
+        {
+            return Err(unsupported(f.span, "proof checkpoint limit"));
+        }
         if !f.value.generics.is_empty() {
             return Err(unsupported(f.span, "generic functions in verified scope"));
         }
@@ -92,9 +105,10 @@ pub fn generate(typed: &TypedProgram<'_>) -> Result<(mir::Program, Vec<Condition
         let ty = typed.resolved.aliases[&alias.name.value].1;
         let mut graph = super::logic::Graph::default();
         let input = graph.push(Sort::machine(ty).unwrap(), Node::Input);
-        graph.predicate(&alias.predicate, &[("self", input)])?;
+        graph.predicate(&alias.predicate, &[("self", input)], Context::default())?;
     }
-    let mir = mir::lower(typed);
+    let mut mir = mir::lower_for_verification(typed);
+    super::policy::validate(typed, &mir)?;
     let mut all = vec![];
     for (id, f) in mir.functions().iter().enumerate() {
         let mut vcs = Conditions::default();
@@ -112,8 +126,13 @@ pub fn generate(typed: &TypedProgram<'_>) -> Result<(mir::Program, Vec<Condition
         }
         let frame = g.enter(id, args, f.span, f.name == "main")?;
         g.walk(frame)?;
+        if g.vcs.obligations.len() > 1024 || g.vcs.graph.0.len() > 32768 {
+            return Err(unsupported(f.span, "symbolic execution limit"));
+        }
         all.push(g.vcs);
     }
+    mir.erase_proofs()
+        .map_err(|s| unsupported(s, "executable call to proof function"))?;
     Ok((mir, all))
 }
 
@@ -162,6 +181,7 @@ impl Generator<'_> {
             span,
             kind,
             guard: self.guard,
+            input_count: self.vcs.inputs.len(),
             goal,
             witnesses: witnesses
                 .into_iter()
@@ -176,7 +196,10 @@ impl Generator<'_> {
     fn refinement(&mut self, index: usize, value: &Symbol, span: Span, prove: bool) -> Result<()> {
         let alias = &self.typed.resolved.program.refinements[index];
         let x = value.scalar(span)?;
-        let goal = self.vcs.graph.predicate(&alias.predicate, &[("self", x)])?;
+        let goal =
+            self.vcs
+                .graph
+                .predicate(&alias.predicate, &[("self", x)], Context::default())?;
         if prove {
             self.require(span, "refinement", goal, [("value", x)]);
         } else {
@@ -203,7 +226,10 @@ impl Generator<'_> {
             }
         }
         args.resize(f.locals.len(), Symbol::Empty);
-        let frame = Frame {
+        let mut frame = Frame {
+            ghosts: BTreeMap::new(),
+            loops: vec![],
+            rank: None,
             function: id,
             slots: args,
             block: 0,
@@ -213,12 +239,31 @@ impl Generator<'_> {
         let source = &self.typed.resolved.program.functions[id].value;
         let env = frame.env(source);
         for e in &source.requires {
-            let goal = self.vcs.graph.predicate(e, &env)?;
+            let goal = self.vcs.graph.predicate(
+                e,
+                &env,
+                Context {
+                    typed: Some(self.typed),
+                    old: Some(&env),
+                },
+            )?;
             if prove {
                 self.require(span, "precondition", goal, env.iter().copied());
             } else {
                 self.guard = self.vcs.graph.binary(B::And, self.guard, goal);
             }
+        }
+        if let Some(rank) = &source.decreases {
+            let value = self.vcs.graph.spec(
+                rank,
+                &env,
+                Context {
+                    typed: Some(self.typed),
+                    old: Some(&env),
+                },
+            )?;
+            self.nonnegative(value, rank.span)?;
+            frame.rank = Some(value);
         }
         Ok(frame)
     }
@@ -226,6 +271,7 @@ impl Generator<'_> {
     fn finish(&mut self, frame: &Frame, value: &Symbol, span: Span) -> Result<()> {
         let f = &self.typed.resolved.program.functions[frame.function].value;
         let mut env = frame.env(f);
+        let old = env.clone();
         let mut witness = None;
         if let Symbol::Scalar(t) = value {
             env.push(("result", *t));
@@ -238,7 +284,14 @@ impl Generator<'_> {
             self.refinement(index, value, span, true)?;
         }
         for e in &f.ensures {
-            let goal = self.vcs.graph.predicate(e, &env)?;
+            let goal = self.vcs.graph.predicate(
+                e,
+                &env,
+                Context {
+                    typed: Some(self.typed),
+                    old: Some(&old),
+                },
+            )?;
             self.require(e.span, "postcondition", goal, witness);
         }
         Ok(())
@@ -262,16 +315,40 @@ impl Generator<'_> {
                 {
                     return Err(unsupported(f.span, "symbolic execution limit"));
                 }
+                if let Some(points) = f.points.get(&(frame.block, frame.pc)) {
+                    let mut cut = false;
+                    for (idx, point) in points.iter().enumerate() {
+                        if self.vcs.obligations.len() >= 1024 || self.vcs.graph.0.len() >= 32768 {
+                            return Err(unsupported(point.span, "symbolic execution limit"));
+                        }
+                        if self.event(frame, idx, point)? {
+                            cut = true;
+                            break;
+                        }
+                    }
+                    if cut {
+                        break;
+                    }
+                }
                 let block = &f.blocks[frame.block];
                 if let Some(ins) = block.instructions.get(frame.pc) {
                     frame.pc += 1;
                     let span = ins.span;
                     if let Op::Call(Callee::Function(id), slots) = &ins.operation {
                         let args = slots.iter().map(|s| frame.slots[s.0].clone()).collect();
-                        if stack.iter().any(|fr| fr.function == *id) {
-                            return Err(unsupported(span, "recursive call"));
+                        let callee = self.enter(*id, args, span, true)?;
+                        if frame.function == *id {
+                            self.decrease(callee.rank.unwrap(), frame.rank.unwrap(), span)?;
                         }
-                        stack.push(self.enter(*id, args, span, true)?);
+                        if self.typed.resolved.program.functions[*id]
+                            .value
+                            .ensures
+                            .is_empty()
+                        {
+                            stack.push(callee);
+                        } else {
+                            frame.slots[ins.destination.0] = self.summary(&callee, span)?;
+                        }
                         continue;
                     }
                     let dst = &f.locals[ins.destination.0];
@@ -313,4 +390,5 @@ impl Generator<'_> {
         Ok(())
     }
 }
+mod contracts;
 mod operations;

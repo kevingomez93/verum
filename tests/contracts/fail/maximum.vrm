@@ -1,0 +1,6 @@
+fn maximum(a:i32, b:i32) -> i32
+    ensures result >= a && result >= b
+{
+    if a > b { return b; }
+    return a;
+}

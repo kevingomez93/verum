@@ -167,6 +167,7 @@ impl Flow<'_, '_> {
 
     fn statement(&mut self, stmt: &Stmt, state: &mut State) -> bool {
         match &stmt.value {
+            Statement::Specification(_) => {}
             Statement::Let { name, init, .. } => {
                 if let Some(expr) = init {
                     self.expr(expr, state);
@@ -211,7 +212,9 @@ impl Flow<'_, '_> {
                 }
                 return then_live || else_live;
             }
-            Statement::While { condition, body } => {
+            Statement::While {
+                condition, body, ..
+            } => {
                 self.expr(condition, state);
                 let mut after = state.clone();
                 if self.block(body, &mut after) && literal(condition) != Some(false) {

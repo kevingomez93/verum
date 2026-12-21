@@ -45,6 +45,7 @@ impl Constants<'_, '_> {
 
     fn statement(&mut self, stmt: &Stmt) {
         match &stmt.value {
+            Statement::Specification(_) => {}
             Statement::Let {
                 mutable,
                 name,
@@ -88,7 +89,9 @@ impl Constants<'_, '_> {
                     self.statement(branch);
                 }
             }
-            Statement::While { condition, body } => {
+            Statement::While {
+                condition, body, ..
+            } => {
                 self.expr(condition);
                 self.block(body);
             }

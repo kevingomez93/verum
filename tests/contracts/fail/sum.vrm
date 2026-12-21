@@ -1,0 +1,13 @@
+fn sum(n:u8) -> u8 {
+    let mut i:u8 = 0;
+    let mut total:u8 = 0;
+    while i < n
+        invariant i <= n
+        invariant total * 2 == i * (i + 1)
+        decreases n - i
+    {
+        i += 1;
+        total += i;
+    }
+    return total;
+}

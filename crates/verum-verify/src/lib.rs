@@ -1,6 +1,7 @@
-//! Verification of loop-free typed MIR. Only Proven authorizes a required goal.
+//! Verification of typed MIR with inductive loop and function contracts. Only Proven authorizes a required goal.
 mod generate;
 mod logic;
+mod policy;
 mod smt;
 mod solver;
 pub use generate::generate;
@@ -49,6 +50,7 @@ pub struct Obligation {
     guard: Term,
     goal: Term,
     witnesses: Vec<(String, Term)>,
+    input_count: usize,
 }
 
 #[derive(Default)]
@@ -64,8 +66,5 @@ pub trait Solver {
 
 pub fn annotated(typed: &verum_types::TypedProgram<'_>) -> bool {
     let p = typed.resolved.program;
-    !p.refinements.is_empty()
-        || p.functions
-            .iter()
-            .any(|f| !f.value.requires.is_empty() || !f.value.ensures.is_empty())
+    !p.refinements.is_empty() || p.functions.iter().any(|f| policy::annotated(&f.value))
 }

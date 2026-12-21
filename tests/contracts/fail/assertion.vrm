@@ -1,0 +1,6 @@
+fn changed(x: u8) {
+    let mut current = x;
+    ghost let saved = current;
+    current = 0;
+    assert current == saved;
+}

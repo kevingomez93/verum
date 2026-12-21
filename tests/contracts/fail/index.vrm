@@ -1,0 +1,5 @@
+fn read(a:[u8; 3], i:i32) -> u8
+    requires 0 <= i && i <= 3
+{
+    return a[i];
+}

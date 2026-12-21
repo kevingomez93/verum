@@ -1,4 +1,4 @@
-use verum_ast::{AssignOp, Block, Expression, Node, Statement, Stmt};
+use verum_ast::{AssignOp, Block, Expression, LoopContract, Node, Specification, Statement, Stmt};
 
 use super::{K, Parser, Result};
 
@@ -80,8 +80,26 @@ impl Parser<'_> {
             K::While => {
                 self.pos += 1;
                 let condition = self.expression()?;
+                let mut invariants = vec![];
+                while self.take(K::Invariant) {
+                    invariants.push(self.expression()?);
+                }
+                let decreases = self
+                    .take(K::Decreases)
+                    .then(|| self.expression())
+                    .transpose()?;
+                let contract = (!invariants.is_empty() || decreases.is_some()).then(|| {
+                    Box::new(LoopContract {
+                        invariants,
+                        decreases,
+                    })
+                });
                 let body = self.block(depth)?;
-                Statement::While { condition, body }
+                Statement::While {
+                    condition,
+                    body,
+                    contract,
+                }
             }
             _ => {
                 let simple = self.simple_statement()?;
@@ -105,6 +123,34 @@ impl Parser<'_> {
     }
 
     fn simple_statement(&mut self) -> Result<Statement> {
+        if self.take(K::Assert) {
+            return Ok(Statement::Specification(Specification::Assert(
+                self.expression()?,
+            )));
+        }
+        if self.take(K::Ghost) {
+            self.expect(
+                K::Let,
+                "expected 'let'",
+                "use 'ghost let name = expression;'",
+            )?;
+            let name = self.name()?;
+            let ty = self.take(K::Colon).then(|| self.name()).transpose()?;
+            self.expect(K::Equal, "expected '='", "initialize this ghost binding")?;
+            return Ok(Statement::Specification(Specification::Ghost(
+                name,
+                ty,
+                self.expression()?,
+            )));
+        }
+        if self.take(K::Proof) {
+            let name = self.name()?;
+            self.expect(K::LeftParen, "expected '('", "supply the lemma arguments")?;
+            return Ok(Statement::Specification(Specification::Proof(
+                name,
+                self.list(Self::expression)?,
+            )));
+        }
         if self.take(K::Let) {
             let mutable = self.take(K::Mut);
             let name = self.name()?;

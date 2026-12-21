@@ -137,15 +137,14 @@ impl Conditions {
             .id
             .max(vc.guard.id)
             .max(vc.witnesses.iter().map(|p| p.1.id).max().unwrap_or(0))
-            .max(self.inputs.last().map_or(0, |p| p.1.id));
+            .max(self.inputs[..vc.input_count].last().map_or(0, |p| p.1.id));
         self.definitions(&mut out, last + 1);
         vc.assertion(&mut out);
         out
     }
 
     pub(crate) fn values<'a>(&'a self, vc: &'a Obligation) -> Vec<(&'a str, Term)> {
-        let mut values = self
-            .inputs
+        let mut values = self.inputs[..vc.input_count]
             .iter()
             .map(|(n, t)| (n.as_str(), *t))
             .collect::<Vec<_>>();

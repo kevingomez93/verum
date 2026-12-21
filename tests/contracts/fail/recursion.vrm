@@ -1,0 +1,6 @@
+fn broken(n: u8) -> u8
+    ensures result == 0
+    decreases n
+{
+    return broken(n);
+}

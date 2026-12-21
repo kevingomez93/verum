@@ -187,6 +187,7 @@ impl<'a> Resolver<'a, '_> {
 
     fn statement(&mut self, stmt: &'a Stmt) {
         match &stmt.value {
+            Statement::Specification(_) => {}
             Statement::Let {
                 mutable,
                 name,
@@ -236,7 +237,9 @@ impl<'a> Resolver<'a, '_> {
                     self.statement(branch);
                 }
             }
-            Statement::While { condition, body } => {
+            Statement::While {
+                condition, body, ..
+            } => {
                 self.expr(condition);
                 self.block(body);
             }

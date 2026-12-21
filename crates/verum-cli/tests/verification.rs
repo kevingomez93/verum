@@ -168,7 +168,9 @@ fn solver_free_export_replays_with_both_verdicts() {
     for (src, expected) in [
         (
             include_str!("../../../examples/verified_arithmetic/main.vrm"),
-            "unsat\n".repeat(13),
+            // The contracted withdrawal body is verified once. Its caller
+            // now consumes the postconditions instead of repeating three VCs.
+            "unsat\n".repeat(10),
         ),
         (
             include_str!("../../../tests/verification_fail/positive.vrm"),
@@ -258,7 +260,14 @@ fn bad_solver_responses_and_watchdog_block_compilation() {
         fs::set_permissions(&exe, fs::Permissions::from_mode(0o755)).unwrap();
         fails(
             case.command("build")
-                .args(["--timeout-ms", "300"])
+                .args([
+                    "--timeout-ms",
+                    if script.starts_with("exec ") {
+                        "300"
+                    } else {
+                        "5000"
+                    },
+                ])
                 .env("PATH", &case.0)
                 .output()
                 .unwrap(),
@@ -326,4 +335,221 @@ fn differential_i8_bounds_against_checked_rust() {
         .output()
         .unwrap();
     assert_eq!(success(out), expected);
+}
+
+#[test]
+fn contract_examples_are_verified_and_fail_for_the_right_reasons() {
+    for src in [
+        include_str!("../../../examples/contracts/main.vrm"),
+        include_str!("../../../tests/contracts/pass/naturals.vrm"),
+        include_str!("../../../tests/contracts/pass/nested.vrm"),
+        include_str!("../../../tests/contracts/pass/snapshot.vrm"),
+    ] {
+        prove(src);
+    }
+    for (case, why) in [
+        ("maximum", "postcondition"),
+        ("withdraw", "postcondition"),
+        ("absolute", "integer overflow"),
+        ("sum", "integer overflow"),
+        ("counter", "invariant preservation"),
+        ("entry", "invariant initialization"),
+        ("termination", "strict decrease"),
+        ("recursion", "strict decrease"),
+        ("assertion", "assertion"),
+        ("index", "array bounds"),
+        ("lemma", "postcondition"),
+    ] {
+        let path = format!("../../tests/contracts/fail/{case}.vrm");
+        reject(
+            &fs::read_to_string(path).unwrap(),
+            &format!("{why}: Disproven"),
+        );
+    }
+}
+
+#[test]
+fn false_assertions_block_artifacts_even_without_function_contracts() {
+    let case = Case::new("fn main(){ println(1); assert false; }");
+    for stage in ["check", "verify", "mir", "run", "emit-llvm", "build"] {
+        fails(case.run(stage), "assertion: Disproven");
+    }
+    assert!(!case.0.join("target").exists());
+    let script = success(case.run("emit-smt"));
+    assert!(script.contains("; assertion"));
+}
+
+#[test]
+fn modular_calls_use_only_the_declared_summary_and_check_every_body() {
+    // The implementation returns 3, but the exposed contract permits 4 too.
+    reject(
+        "fn f()->i32 ensures result>0 {return 3;}
+        fn main(){let x=f(); assert x==3;}",
+        "abstract counterexample",
+    );
+    prove(
+        "fn f()->i32 ensures result==3 {return 3;}
+        fn main(){let x=f(); assert x==3;}",
+    );
+    reject(
+        "fn f()->i32 ensures result==3 {return 4;}
+        fn main(){let x=f(); assert x==3;}",
+        "postcondition: Disproven",
+    );
+    reject(
+        "fn f(x:u8)->u8 requires x>0 ensures result==x{return x;}
+        fn main(){let x=f(0); assert x==0;}",
+        "precondition: Disproven",
+    );
+    reject(
+        "fn f(x:u8) ensures false {g(x);} fn g(x:u8) ensures false {f(x);}",
+        "mutually recursive",
+    );
+}
+
+#[test]
+fn loops_use_arbitrary_invariant_states_and_check_every_path() {
+    reject(
+        "fn f(n:u8){let mut i:u8=0; while i<n invariant i<=n decreases n-i {assert i==0; i+=1;}}",
+        "assertion: Disproven",
+    );
+    reject(
+        "fn f(b:bool){let mut i:u8=0;while i<2 invariant i<=2 decreases 2-i {if b {i+=1;}}}",
+        "strict decrease",
+    );
+    reject(
+        "fn f(){let mut i:u8=0;while i<2 invariant i<=2 decreases -1-i {i+=1;}}",
+        "nonnegative measure",
+    );
+    reject(
+        "fn f(){while true invariant true {}}",
+        "loop requires decreases",
+    );
+    reject(
+        "fn f(){while true decreases true {}}",
+        "decreases requires an integer",
+    );
+    prove(
+        "fn f(n:u8)->u8 ensures result==n {
+        let mut i:u8=0; while i<n invariant i<=n decreases n-i {
+          if i==n {return i;} i+=1;
+        } return i; }",
+    );
+}
+
+#[test]
+fn loop_writes_are_fresh_even_for_array_copies_and_nested_scopes() {
+    reject(
+        "fn f(n:u8){
+        let mut a=[0,1]; let mut i:u8=0;
+        while i<n invariant i<=n decreases n-i {
+            let index = a[0]; assert index==0; a[0]=1; i+=1;
+        }}",
+        "assertion: Disproven",
+    );
+    prove(
+        "fn f(n:u8){let mut i:u8=0;let mut x=3;
+        while i<n invariant i<=n decreases n-i {
+            {let mut x=0; x+=1; assert x==1;} assert x==3; i+=1;
+        } assert x==3;}",
+    );
+}
+
+#[test]
+fn old_and_ghost_snapshots_are_lexical_and_checked() {
+    prove(
+        "fn f(x:i8) requires x<127 {let mut y=x; ghost let prior=y;
+        y+=1; assert y==prior+1 && y==old(x)+1;}",
+    );
+    reject(
+        "fn f(){let x=1; assert old(x)==1;}",
+        "unknown specification name",
+    );
+    reject(
+        "fn f(x:i8) ensures old(result)==x {}",
+        "unknown specification name",
+    );
+    reject("fn f(x:i8) {ghost let y:u8=x;}", "proof value range");
+    reject("fn f(){ghost let y:bool=0;}", "matching scalar types");
+    reject(
+        "fn f(){ {ghost let g=1;} assert g==1;}",
+        "unknown specification name",
+    );
+    reject("fn f(){ghost let g=1; println(g);}", "unknown variable");
+    reject("fn f(x:i32){ghost let x=1;}", "shadow");
+    reject("fn f(){if false {assert false;}}", "discarded branch");
+}
+
+#[test]
+fn recursion_requires_a_well_founded_decrease() {
+    prove(
+        "fn f(n:i32)->i32 requires n>=0 ensures result==n decreases n {
+        if n==0 {return 0;} return f(n-1)+1;}",
+    );
+    reject(
+        "fn f(n:i32)->i32 ensures result==0 decreases n {return 0;}",
+        "nonnegative measure",
+    );
+    reject(
+        "fn f(n:u8)->u8 ensures result==0 {return f(n);}",
+        "recursion needs",
+    );
+    reject(
+        "fn f(n:u8)->u8 ensures result==1 decreases n {
+        if n==0 {return 0;} return f(n-1);}",
+        "postcondition: Disproven",
+    );
+}
+
+#[test]
+fn pure_helpers_have_checked_domains_and_no_io() {
+    prove(
+        "pure fn eq(x:i8,y:i8)->bool {return x==y;}
+        fn f(x:i8) ensures eq(x,x) {assert eq(-1,-1);}",
+    );
+    reject("pure fn f(){if false {println(1);}}", "I/O in pure");
+    reject(
+        "fn emit(){println(1);} pure fn f(){emit();}",
+        "only call pure",
+    );
+    reject(
+        "pure fn bad(x:i8)->i8 {return x+1;}
+        fn main(){assert bad(0)==1;}",
+        "integer overflow",
+    );
+    reject(
+        "pure fn f(x:u8)->bool requires x>0 {return true;} fn main(){assert f(0);}",
+        "Unsupported",
+    );
+    reject(
+        "pure fn f(x:u8)->bool{return true;} fn main(){assert f(256);}",
+        "Unsupported",
+    );
+    reject(
+        "fn f(x:i8)->bool{return true;} fn main(){assert f(1);}",
+        "pure function",
+    );
+}
+
+#[test]
+fn lemmas_are_proven_once_with_no_runtime_observations() {
+    let source = "proof fn positive(x:i8) requires x>0 ensures x>=1 {}
+      proof fn lemma(x:i8) requires x>0 ensures x>=1 {proof positive(x);}
+      fn main(){ghost let y:i8=2; proof lemma(y+1); println(7);}";
+    let c = Case::new(source);
+    assert!(success(c.run("ast")).contains("Proof Function lemma"));
+    let mir = success(c.run("mir"));
+    assert!(!mir.contains("lemma") && !mir.contains("positive"));
+    assert_eq!(success(c.run("run")), "7\n");
+    reject(
+        "proof fn p(x:u8) requires x>0 ensures true {} fn main(){proof p(0);}",
+        "precondition",
+    );
+    reject("proof fn p() ensures true {proof p();}", "earlier lemmas");
+    reject("proof fn p() ensures true {println(1);}", "Unit lemma");
+    reject(
+        "proof fn p() ensures true {} fn main(){p();}",
+        "call a lemma",
+    );
+    reject("proof fn main() ensures true {}", "Unit lemma");
 }

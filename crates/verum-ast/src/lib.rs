@@ -86,6 +86,9 @@ pub struct Arm {
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Function {
+    pub pure: bool,
+    pub proof: bool,
+    pub decreases: Option<Expr>,
     pub module: String,
     pub generics: Vec<Name>,
     pub name: Name,
@@ -104,6 +107,7 @@ pub struct Parameter {
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Statement {
+    Specification(Specification),
     Let {
         mutable: bool,
         name: Name,
@@ -129,9 +133,23 @@ pub enum Statement {
         else_branch: Option<Box<Stmt>>,
     },
     While {
+        contract: Option<Box<LoopContract>>,
         condition: Expr,
         body: Block,
     },
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum Specification {
+    Assert(Expr),
+    Ghost(Name, Option<Name>, Expr),
+    Proof(Name, Vec<Expr>),
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct LoopContract {
+    pub invariants: Vec<Expr>,
+    pub decreases: Option<Expr>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]

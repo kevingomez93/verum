@@ -70,6 +70,7 @@ impl Builder<'_> {
 
     pub(super) fn match_value(&mut self, x: &Expr, arms: &[Arm], ty: Type, span: Span) -> Slot {
         let subject = self.expr(x);
+        let outer = self.scope.clone();
         let boolean = self.locals[subject.0].ty == Type::Bool;
         let tag = if boolean {
             subject
@@ -120,6 +121,7 @@ impl Builder<'_> {
             let value = self.expr(&a.body);
             self.emit(result, Operation::Copy(value), a.body.span);
             self.jump(join, a.body.span);
+            self.scope.clone_from(&outer);
             self.current = next;
         }
         self.current = Some(join);

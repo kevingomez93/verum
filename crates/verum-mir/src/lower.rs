@@ -8,6 +8,14 @@ use super::*;
 
 /// The returned graph owns its data and does not require the AST to execute.
 pub fn lower(typed: &TypedProgram<'_>) -> Program {
+    build(typed, false)
+}
+
+pub fn lower_for_verification(typed: &TypedProgram<'_>) -> Program {
+    build(typed, true)
+}
+
+fn build(typed: &TypedProgram<'_>, verify: bool) -> Program {
     let source = typed.resolved.program;
     let functions = typed
         .instances
@@ -17,6 +25,10 @@ pub fn lower(typed: &TypedProgram<'_>) -> Program {
             let sig = &typed.resolved.signatures[instance.source];
             let mut b = Builder {
                 typed,
+                verify,
+                scope: BTreeMap::new(),
+                points: Points::new(),
+                writes: vec![],
                 instance,
                 locals: Vec::new(),
                 bindings: BTreeMap::new(),
@@ -33,6 +45,8 @@ pub fn lower(typed: &TypedProgram<'_>) -> Program {
                 b.end(Terminator::Return(None), f.value.body.span);
             }
             Function {
+                proof: f.value.proof,
+                points: b.points,
                 name: instance.name.clone(),
                 span: f.span,
                 arity: sig.params.len(),
@@ -54,6 +68,10 @@ pub fn lower(typed: &TypedProgram<'_>) -> Program {
 }
 
 struct Builder<'a> {
+    verify: bool,
+    scope: BTreeMap<String, Binding>,
+    points: Points,
+    writes: Vec<Slot>,
     typed: &'a TypedProgram<'a>,
     instance: &'a verum_types::Instance,
     locals: Vec<Local>,
@@ -96,6 +114,9 @@ impl Builder<'_> {
             name.span,
             Some(id),
         );
+        if self.verify {
+            self.scope.insert(name.value.clone(), Binding::Local(slot));
+        }
         self.bindings.insert(id, slot);
         slot
     }
@@ -105,6 +126,9 @@ impl Builder<'_> {
     }
 
     fn emit(&mut self, destination: Slot, operation: Operation, span: Span) {
+        if self.verify && self.locals[destination.0].binding.is_some() {
+            self.writes.push(destination);
+        }
         self.instructions.push(Instruction {
             destination,
             operation,
@@ -112,14 +136,33 @@ impl Builder<'_> {
         });
     }
 
+    fn point(&mut self, event: Event, span: Span) {
+        let pos = (self.current.unwrap().0, self.instructions.len());
+        self.points.entry(pos).or_default().push(Point {
+            event,
+            span,
+            scope: self.scope.clone(),
+        });
+    }
+
     fn body(&mut self, body: &Block) {
+        let outer = self.scope.clone();
         for stmt in &body.value {
             self.statement(stmt);
         }
+        self.scope = outer;
     }
 
     fn statement(&mut self, stmt: &Stmt) {
         match &stmt.value {
+            Statement::Specification(spec) => {
+                if self.verify {
+                    self.point(Event::Spec(spec.clone()), stmt.span);
+                    if let verum_ast::Specification::Ghost(n, ..) = spec {
+                        self.scope.insert(n.value.clone(), Binding::Ghost(n.span));
+                    }
+                }
+            }
             Statement::Let { name, init, .. } => {
                 let dst = self.bind(name);
                 if let Some(expr) = init {
@@ -156,7 +199,11 @@ impl Builder<'_> {
             } => {
                 self.conditional(condition, then_block, else_branch.as_deref());
             }
-            Statement::While { condition, body } => self.while_loop(condition, body),
+            Statement::While {
+                condition,
+                body,
+                contract,
+            } => self.while_loop(condition, body, contract.as_deref()),
         }
     }
 
@@ -199,10 +246,18 @@ impl Builder<'_> {
         }
     }
 
-    fn while_loop(&mut self, test: &Expr, body: &Block) {
-        if matches!(ungroup(test), Expression::Boolean(false)) {
+    fn while_loop(
+        &mut self,
+        test: &Expr,
+        body: &Block,
+        contract: Option<&verum_ast::LoopContract>,
+    ) {
+        let contract = contract.filter(|_| self.verify);
+        if contract.is_none() && matches!(ungroup(test), Expression::Boolean(false)) {
             return;
         }
+        let preheader = (self.current.unwrap().0, self.instructions.len());
+        let from = self.writes.len();
         let header = self.reserve();
         self.jump(header, test.span);
         self.current = Some(header);
@@ -216,11 +271,30 @@ impl Builder<'_> {
             self.current = Some(yes);
             Some(no)
         };
+        if contract.is_some() {
+            self.point(Event::LoopBody, test.span);
+        }
         self.body(body);
+        if let Some(c) = contract {
+            let mut writes = self.writes[from..].to_vec();
+            writes.sort_by_key(|s| s.0);
+            writes.dedup();
+            self.points.entry(preheader).or_default().push(Point {
+                event: Event::LoopStart(Box::new(c.clone()), writes),
+                span: test.span,
+                scope: self.scope.clone(),
+            });
+            if self.current.is_some() {
+                self.point(Event::BackEdge, body.span);
+            }
+        }
         if self.current.is_some() {
             self.jump(header, body.span);
         }
         self.current = exit;
+        if contract.is_some() && exit.is_some() {
+            self.point(Event::LoopExit, test.span);
+        }
     }
 
     fn expr(&mut self, expr: &Expr) -> Slot {

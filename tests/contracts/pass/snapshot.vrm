@@ -1,0 +1,17 @@
+fn advance(start: u8, stop: u8) -> u8
+    requires start <= stop
+    ensures result == stop
+{
+    let mut x = start;
+    ghost let saved: u8 = x;
+    while x < stop
+        invariant old(x) == saved
+        invariant saved <= x && x <= stop
+        decreases stop - x
+    {
+        x += 1;
+        assert x > old(x);
+    }
+    assert x >= saved;
+    return x;
+}

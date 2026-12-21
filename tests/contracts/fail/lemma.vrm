@@ -1,0 +1,8 @@
+proof fn false_identity(x:i8)
+    ensures x + 1 == x
+{
+}
+fn main() {
+    proof false_identity(1);
+    assert false;
+}

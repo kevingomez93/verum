@@ -158,6 +158,11 @@ impl Parser<'_> {
 
     fn function(&mut self) -> Result<Node<Function>> {
         let start = self.pos;
+        let proof = self.take(K::Proof);
+        let pure = self.at(K::Identifier) && self.spelling() == "pure";
+        if pure {
+            self.pos += 1;
+        }
         if !self.take(K::Fn) {
             return Err(self.error(
                 "E0100",
@@ -182,6 +187,10 @@ impl Parser<'_> {
         while self.take(K::Ensures) {
             ensures.push(self.expression()?);
         }
+        let decreases = self
+            .take(K::Decreases)
+            .then(|| self.expression())
+            .transpose()?;
         let body = self.block(0)?;
         Ok(self.node(
             start,
@@ -190,6 +199,9 @@ impl Parser<'_> {
                 generics,
                 requires,
                 ensures,
+                pure,
+                proof,
+                decreases,
                 module: String::new(),
                 params,
                 result,
