@@ -30,13 +30,14 @@ impl Layout {
 #[derive(Default)]
 pub(super) struct Catalog {
     pub layouts: Vec<Layout>,
+    pub aliases: BTreeMap<String, (usize, Type)>,
     ids: BTreeMap<(String, Vec<Type>), usize>,
     definitions: BTreeMap<String, Data>,
     imports: BTreeMap<(String, String), String>,
     active: BTreeSet<String>,
 }
 
-fn primitive(s: &str) -> Option<Type> {
+pub(super) fn primitive(s: &str) -> Option<Type> {
     use Type::*;
     Some(match s {
         "i8" => I8,
@@ -124,6 +125,34 @@ impl Catalog {
             validate_names(d.generics.iter(), errors);
             validate_names(d.members.iter().map(|x| &x.0), errors);
             c.definitions.insert(key, d.clone());
+        }
+        for (i, alias) in p.refinements.iter().enumerate() {
+            let name = &alias.name.value;
+            if primitive(name).is_some()
+                || matches!(name.as_str(), "Option" | "Result" | "println")
+                || !symbols.insert(name.clone())
+            {
+                errors.push(error(
+                    alias.name.span,
+                    "E0201",
+                    format!("duplicate or reserved type '{name}'"),
+                    "use a unique refinement name",
+                ));
+            }
+            match primitive(&alias.base.value) {
+                Some(ty)
+                    if alias.base.args.is_empty()
+                        && (ty.bounds().is_some() || ty == Type::Bool) =>
+                {
+                    c.aliases.insert(name.clone(), (i, ty));
+                }
+                _ => errors.push(error(
+                    alias.base.span,
+                    "E0400",
+                    "Unsupported refinement base",
+                    "use an integer or bool",
+                )),
+            }
         }
         for (module, path) in &p.imports {
             let short = path.value.rsplit("::").next().unwrap();

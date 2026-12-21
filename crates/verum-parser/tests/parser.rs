@@ -210,7 +210,7 @@ fn rejects_unsupported_or_malformed_constructs() {
         "fn f(x) {}",
         "fn f(,x: T) {}",
         "fn f() -> {}",
-        "fn f() requires true {}",
+        "fn f() requires {}",
         "fn f() { let x; }",
         "fn f(){ let = 1; }",
         "fn f(){ x + 1 = 2; }",

@@ -21,6 +21,25 @@ impl Parser<'_> {
                     self.item(p, &name.value)?;
                 }
             }
+        } else if self.take(K::Type) {
+            if !module.is_empty() {
+                return Err(self.error(
+                    "E0101",
+                    "module refinement",
+                    "declare refinements at the root",
+                ));
+            }
+            let name = self.name()?;
+            self.expect(K::Equal, "expected '='", "provide a base type")?;
+            let base = self.ty(1)?;
+            self.expect(K::Where, "expected 'where'", "give a refinement predicate")?;
+            let predicate = self.expression()?;
+            self.expect(K::Semicolon, "expected ';'", "terminate the refinement")?;
+            p.refinements.push(verum_ast::Refinement {
+                name,
+                base,
+                predicate,
+            });
         } else if self.take(K::Use) {
             let path = self.path()?;
             p.imports.push((module.into(), path));

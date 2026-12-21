@@ -38,6 +38,10 @@ pub enum Type {
 }
 
 impl Type {
+    pub fn integer_limits(name: &str) -> Option<(i128, i128)> {
+        catalog::primitive(name)?.bounds()
+    }
+
     pub fn bounds(self) -> Option<(i128, i128)> {
         let (signed, bits) = match self {
             Self::I8 => (true, 8),
@@ -91,6 +95,7 @@ pub struct Local {
     pub declaration: Span,
     pub mutable: bool,
     pub annotation: Option<Type>,
+    pub refinement: Option<usize>,
 }
 
 /// Resolved HIR reuses the original syntax with source-keyed side tables.
@@ -99,6 +104,8 @@ pub struct Local {
 pub struct Resolved<'a> {
     pub program: &'a Program,
     pub signatures: Vec<Signature>,
+    /// Root scalar aliases, indexed into the source refinement declarations.
+    pub aliases: BTreeMap<String, (usize, Type)>,
     pub locals: Vec<Local>,
     /// Parameters, bindings, references and assignment targets.
     pub names: BTreeMap<Span, LocalId>,

@@ -206,6 +206,7 @@ impl Parser<'_> {
         let mut height = 1;
         let value = match self.kind() {
             K::Identifier | K::Match | K::LeftBracket => self.compound(depth, &mut height)?,
+            K::SelfValue => Expression::Name("self".into()),
             K::Integer => Expression::Integer(self.spelling()),
             K::Float => Expression::Float(self.spelling()),
             K::Boolean(b) => Expression::Boolean(*b),

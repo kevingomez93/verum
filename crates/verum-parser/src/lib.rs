@@ -21,6 +21,7 @@ pub fn parse(file: &SourceFile, lexed: &Lexed) -> Parsed {
     let mut program = Program {
         span: file.span(0..file.text().len()).unwrap(),
         functions: Vec::new(),
+        refinements: vec![],
         modules: vec![],
         imports: vec![],
         data: vec![],
@@ -46,7 +47,10 @@ pub fn parse(file: &SourceFile, lexed: &Lexed) -> Parsed {
             if start == parser.pos {
                 parser.pos += 1;
             }
-            while !matches!(parser.kind(), K::Fn | K::Struct | K::Enum | K::Use | K::Eof) {
+            while !matches!(
+                parser.kind(),
+                K::Fn | K::Type | K::Struct | K::Enum | K::Use | K::Eof
+            ) {
                 parser.pos += 1;
             }
         }
@@ -170,12 +174,22 @@ impl Parser<'_> {
         )?;
         let params = self.list(Self::parameter)?;
         let result = self.take(K::Arrow).then(|| self.ty(1)).transpose()?;
+        let mut requires = vec![];
+        let mut ensures = vec![];
+        while self.take(K::Requires) {
+            requires.push(self.expression()?);
+        }
+        while self.take(K::Ensures) {
+            ensures.push(self.expression()?);
+        }
         let body = self.block(0)?;
         Ok(self.node(
             start,
             Function {
                 name,
                 generics,
+                requires,
+                ensures,
                 module: String::new(),
                 params,
                 result,

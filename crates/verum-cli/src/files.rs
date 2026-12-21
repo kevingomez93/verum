@@ -24,6 +24,14 @@ pub(super) fn load(path: &Path, root: &mut Parsed) -> io::Result<Vec<(PathBuf, S
         let file = SourceFile::new(FileId(files.len() as u32 + 1), text);
         let mut part = parse(&file, &lex(&file));
         root.errors.append(&mut part.errors);
+        if let Some(alias) = part.program.refinements.first() {
+            root.errors.push(Diagnostic {
+                span: alias.name.span,
+                code: "E0250",
+                message: "module refinement".into(),
+                help: "declare refinements at the root",
+            });
+        }
         if let Some(child) = part.program.modules.first() {
             root.errors.push(Diagnostic {
                 span: child.name.span,

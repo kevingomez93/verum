@@ -1,0 +1,20 @@
+type Positive = i64 where self > 0;
+
+fn withdraw(balance: Positive, amount: Positive) -> i64
+    requires amount <= balance
+    ensures result == balance - amount
+    ensures result >= 0
+{
+    return balance - amount;
+}
+
+fn read(values: [i32; 3], index: i32) -> i32
+    requires index >= 0 && index < 3
+{
+    return values[index];
+}
+
+fn main() {
+    let balance: Positive = 50;
+    println(withdraw(balance, 8), read([3, 5, 7], 1));
+}

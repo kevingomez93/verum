@@ -1,0 +1,30 @@
+name: Compiler
+on:
+  push:
+    branches: [main]
+    paths-ignore: ['**.md', 'docs/**']
+  pull_request:
+    paths-ignore: ['**.md', 'docs/**']
+permissions:
+  contents: read
+jobs:
+  compiler:
+    runs-on: macos-15
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Prepare LLVM, Z3 and pinned Rust
+        run: |
+          brew install llvm@20 z3
+          echo "LLVM_SYS_201_PREFIX=$(brew --prefix llvm@20)" >> "$GITHUB_ENV"
+          rustup show active-toolchain
+          cargo fetch --locked
+      - name: Check workspace, native examples and SMT replay
+        env:
+          CARGO_NET_OFFLINE: 'true'
+        run: |
+          ./scripts/check.sh
+          ./scripts/check-native.sh
+          ./scripts/check-verification.sh

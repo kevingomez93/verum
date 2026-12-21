@@ -1,0 +1,3 @@
+fn repeat(flag: bool) {
+    while flag { println(1); }
+}

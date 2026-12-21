@@ -15,6 +15,12 @@ fn annotation(
     catalog: &mut Catalog,
     errors: &mut Vec<Diagnostic>,
 ) -> Type {
+    if module.is_empty()
+        && t.args.is_empty()
+        && let Some(&(_, base)) = catalog.aliases.get(&t.value)
+    {
+        return base;
+    }
     catalog.annotation(t, module, vars).unwrap_or_else(|e| {
         errors.push(e);
         Type::Unit
@@ -61,6 +67,7 @@ pub(super) fn resolve<'a>(
         signatures.push(Signature { params, result });
     }
 
+    let aliases = catalog.aliases.clone();
     let mut r = Resolver {
         functions,
         catalog,
@@ -71,6 +78,7 @@ pub(super) fn resolve<'a>(
         hir: Resolved {
             program,
             signatures,
+            aliases,
             locals: Vec::new(),
             names: BTreeMap::new(),
             calls: BTreeMap::new(),
@@ -86,7 +94,7 @@ pub(super) fn resolve<'a>(
         r.scopes.push(BTreeMap::new());
         for (i, p) in f.params.iter().enumerate() {
             let ty = r.hir.signatures[index].params[i];
-            r.bind(&p.value.name, false, Some(ty));
+            r.bind(&p.value.name, false, Some(ty), Some(&p.value.ty));
         }
         // Parameters and outermost function locals share a scope.
         for stmt in &f.body.value {
@@ -108,7 +116,13 @@ struct Resolver<'a, 'e> {
 }
 
 impl<'a> Resolver<'a, '_> {
-    fn bind(&mut self, name: &'a Name, mutable: bool, annotation: Option<Type>) {
+    fn bind(
+        &mut self,
+        name: &'a Name,
+        mutable: bool,
+        annotation: Option<Type>,
+        source: Option<&Ty>,
+    ) {
         let id = LocalId(self.hir.locals.len());
         if self
             .scopes
@@ -126,6 +140,10 @@ impl<'a> Resolver<'a, '_> {
         }
         self.hir.locals.push(Local {
             declaration: name.span,
+            refinement: source
+                .filter(|_| self.module.is_empty())
+                .and_then(|t| self.catalog.aliases.get(&t.value))
+                .map(|a| a.0),
             mutable,
             annotation,
         });
@@ -178,10 +196,10 @@ impl<'a> Resolver<'a, '_> {
                 if let Some(expr) = init {
                     self.expr(expr);
                 }
-                let ty = ty
+                let base = ty
                     .as_ref()
                     .map(|ty| annotation(ty, self.module, self.vars, self.catalog, self.errors));
-                self.bind(name, *mutable, ty);
+                self.bind(name, *mutable, base, ty.as_ref());
             }
             Statement::Update { target, value, .. } => {
                 self.expr(target);
@@ -229,7 +247,14 @@ impl<'a> Resolver<'a, '_> {
         if !types.is_empty() {
             let args = types
                 .iter()
-                .map(|t| annotation(t, self.module, self.vars, self.catalog, self.errors))
+                .map(|t| {
+                    self.catalog
+                        .annotation(t, self.module, self.vars)
+                        .unwrap_or_else(|e| {
+                            self.errors.push(e);
+                            Type::Unit
+                        })
+                })
                 .collect();
             self.hir.explicit.insert(span, args);
         }
@@ -322,7 +347,7 @@ impl<'a> Resolver<'a, '_> {
                     self.hir.patterns.insert(a.pattern.span, path);
                     for n in &a.bindings {
                         if n.value != "_" {
-                            self.bind(n, false, None);
+                            self.bind(n, false, None, None);
                         }
                     }
                     self.expr(&a.body);

@@ -1,0 +1,16 @@
+fn quotient(a: i8, b: i8, enabled: bool) -> i8
+    requires !(a == -128 && b == -1)
+    ensures enabled || result == 0
+{
+    if enabled && b != 0 { return a / b; }
+    return 0;
+}
+
+fn replace(a: [u8; 2], i: i32, value: u8) -> u8
+    requires 0 <= i && i < 2
+    ensures result == value
+{
+    let mut b = a;
+    b[i] = value;
+    return b[i];
+}

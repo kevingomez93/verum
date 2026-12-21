@@ -33,6 +33,8 @@ fn help_describes_available_options() {
         assert!(help.contains("tokens"));
         assert!(help.contains("ast"));
         assert!(help.contains("check"));
+        assert!(help.contains("verify"));
+        assert!(help.contains("emit-smt"));
         assert!(help.contains("mir"));
         assert!(help.contains("run"));
         assert!(help.contains("build"));
@@ -50,14 +52,7 @@ fn missing_arguments_show_help_on_stderr() {
 
 #[test]
 fn unsupported_inputs_fail_without_reporting_success() {
-    for arg in [
-        "emit-smt",
-        "verify-proof",
-        "verify",
-        "main.vrm",
-        "--unknown",
-        "--version=1",
-    ] {
+    for arg in ["verify-proof", "main.vrm", "--unknown", "--version=1"] {
         let output = verum(&[arg]);
         assert_eq!(output.status.code(), Some(2), "{output:?}");
         assert!(output.stdout.is_empty());
@@ -328,7 +323,7 @@ fn check_help_usage_and_io_failures() {
     assert!(
         String::from_utf8(help.stdout)
             .unwrap()
-            .contains("verum check <FILE>")
+            .contains("verum check [OPTIONS] <FILE>")
     );
     assert_eq!(verum(&["check"]).status.code(), Some(2));
     let missing = verum(&["check", "missing.vrm"]);

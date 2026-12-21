@@ -20,6 +20,15 @@ impl Display for Program {
         for (_, path) in &self.imports {
             line(f, 1, path.span, format_args!("Use {}", path.value))?;
         }
+        for r in &self.refinements {
+            line(
+                f,
+                1,
+                r.name.span,
+                format_args!("Refinement {}: {}", r.name.value, r.base),
+            )?;
+            expression(f, 2, &r.predicate)?;
+        }
         for data in &self.data {
             let kind = if data.is_enum { "Enum" } else { "Struct" };
             line(
@@ -77,6 +86,15 @@ impl Display for Program {
             }
             if let Some(ty) = result {
                 line(f, 2, ty.span, format_args!("ReturnType {}", ty))?;
+            }
+            for (tag, conditions) in [
+                ("Requires", &func.value.requires),
+                ("Ensures", &func.value.ensures),
+            ] {
+                for e in conditions {
+                    line(f, 2, e.span, tag)?;
+                    expression(f, 3, e)?;
+                }
             }
             block(f, 2, body)?;
         }

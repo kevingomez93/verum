@@ -11,6 +11,7 @@ use verum_codegen::{Emit, Profile};
 use verum_diagnostics::{Diagnostic, FileId, SourceFile, write_errors};
 use verum_lexer::{TokenKind, lex};
 use verum_parser::parse;
+use verum_verify::{Solver, Z3};
 
 fn cli() -> Command {
     let file = Arg::new("FILE")
@@ -20,7 +21,7 @@ fn cli() -> Command {
         .long("release")
         .action(ArgAction::SetTrue)
         .help("Optimize native code with LLVM O2 (default is O0)");
-    Command::new("verum")
+    let mut cli = Command::new("verum")
         .version(env!("CARGO_PKG_VERSION"))
         .about("Verum — a proof-oriented programming language")
         .after_help("Prove it. Compile it. Run it.")
@@ -34,6 +35,16 @@ fn cli() -> Command {
         .subcommand(
             Command::new("ast")
                 .about("Parse a Verum source file and print its abstract syntax tree")
+                .arg(file.clone()),
+        )
+        .subcommand(
+            Command::new("verify")
+                .about("Prove contracts and machine safety with Z3")
+                .arg(file.clone().required(false).default_value("main.vrm")),
+        )
+        .subcommand(
+            Command::new("emit-smt")
+                .about("Export verification conditions as replayable SMT-LIB")
                 .arg(file.clone()),
         )
         .subcommand(
@@ -77,7 +88,30 @@ fn cli() -> Command {
                         .value_parser(value_parser!(u64).range(1..))
                         .help("Stop after N MIR instructions and terminators"),
                 ),
-        )
+        );
+    for name in ["check", "verify", "mir", "build", "run", "emit-llvm"] {
+        cli = cli.mut_subcommand(name, |cmd| {
+            let cmd = cmd.arg(
+                Arg::new("timeout-ms")
+                    .long("timeout-ms")
+                    .value_parser(value_parser!(u32).range(1..=600000))
+                    .default_value("5000")
+                    .help("Z3 time budget per obligation in milliseconds"),
+            );
+            if name == "verify" {
+                cmd
+            } else {
+                cmd.arg(
+                    Arg::new("mode")
+                        .long("mode")
+                        .value_parser(["standard", "verified", "strict"])
+                        .default_value("standard")
+                        .help("Verification policy (annotations always require proofs)"),
+                )
+            }
+        });
+    }
+    cli
 }
 
 fn report(
@@ -160,7 +194,7 @@ fn run(command: &str, args: &ArgMatches) -> io::Result<ExitCode> {
                 writeln!(stdout)?;
             }
         }
-        "ast" | "check" | "mir" | "run" | "build" | "emit-llvm" => {
+        "ast" | "check" | "verify" | "emit-smt" | "mir" | "run" | "build" | "emit-llvm" => {
             let mut parsed = parse(&file, &result);
             if !parsed.errors.is_empty() {
                 return report(path, &file, &parsed.errors, "syntax");
@@ -197,10 +231,65 @@ fn run(command: &str, args: &ArgMatches) -> io::Result<ExitCode> {
                 Ok(typed) => typed,
                 Err(errors) => return diagnostics(&errors, "semantic"),
             };
+            let required = matches!(command, "verify" | "emit-smt")
+                || verum_verify::annotated(&typed)
+                || args
+                    .get_one::<String>("mode")
+                    .is_some_and(|s| s != "standard");
+            let checked = if required {
+                let (mir, groups) = match verum_verify::generate(&typed) {
+                    Ok(g) => g,
+                    Err(e) => return diagnostics(&[e], "verification"),
+                };
+                if command == "emit-smt" {
+                    for group in groups {
+                        write!(stdout, "{}", group.smtlib())?;
+                    }
+                    stdout.flush()?;
+                    return Ok(ExitCode::SUCCESS);
+                }
+                let solver = Z3 {
+                    timeout_ms: *args.get_one::<u32>("timeout-ms").unwrap(),
+                };
+                let mut errors = vec![];
+                let mut count = 0;
+                for group in &groups {
+                    for vc in &group.obligations {
+                        count += 1;
+                        if let Some(d) = solver.check(group, vc).diagnostic(vc.span, vc.kind) {
+                            errors.push(d);
+                        }
+                    }
+                }
+                if !errors.is_empty() {
+                    return diagnostics(&errors, "verification");
+                }
+                if command == "verify" {
+                    if count == 0 {
+                        writeln!(
+                            stdout,
+                            "Checked {} (no verification obligations)",
+                            path.display()
+                        )?;
+                    } else {
+                        let plural = if count == 1 { "" } else { "s" };
+                        writeln!(
+                            stdout,
+                            "Verified {} ({count} obligation{plural} proven)",
+                            path.display()
+                        )?;
+                    }
+                    stdout.flush()?;
+                    return Ok(ExitCode::SUCCESS);
+                }
+                Some(mir)
+            } else {
+                None
+            };
             if command == "check" {
                 writeln!(stdout, "Checked {}", path.display())?;
             } else {
-                let mir = verum_mir::lower(&typed);
+                let mir = checked.unwrap_or_else(|| verum_mir::lower(&typed));
                 match command {
                     "mir" => write!(stdout, "{mir}")?,
                     "run" => {

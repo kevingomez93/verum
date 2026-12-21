@@ -1,0 +1,15 @@
+[package]
+name = "verum-verify"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+
+[dependencies]
+verum-ast.workspace = true
+verum-mir.workspace = true
+verum-types.workspace = true
+verum-diagnostics.workspace = true
+
+[lints]
+workspace = true

@@ -10,6 +10,7 @@ name = "verum"
 path = "src/main.rs"
 
 [dependencies]
+verum-verify.workspace = true
 verum-codegen.workspace = true
 verum-mir.workspace = true
 verum-interpreter.workspace = true

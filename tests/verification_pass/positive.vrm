@@ -1,0 +1,5 @@
+type Positive = i64 where self > 0;
+
+fn main() {
+    let x: Positive = 42;
+}

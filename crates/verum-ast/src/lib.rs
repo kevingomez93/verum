@@ -17,11 +17,19 @@ pub type Expr = Node<Expression>;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Program {
+    pub refinements: Vec<Refinement>,
     pub modules: Vec<Module>,
     pub imports: Vec<(String, Name)>,
     pub data: Vec<Data>,
     pub span: Span,
     pub functions: Vec<Node<Function>>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Refinement {
+    pub name: Name,
+    pub base: Ty,
+    pub predicate: Expr,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -83,6 +91,8 @@ pub struct Function {
     pub name: Name,
     pub params: Vec<Node<Parameter>>,
     pub result: Option<Ty>,
+    pub requires: Vec<Expr>,
+    pub ensures: Vec<Expr>,
     pub body: Block,
 }
 
