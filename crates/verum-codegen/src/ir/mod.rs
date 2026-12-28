@@ -12,6 +12,10 @@ use std::{
 use verum_mir::{Function, Program, Slot, Terminator, Type};
 
 const ABI: &str = r#"
+declare i64 @vr1_gc_enter(i64)
+declare void @vr1_gc_root(i64, i64)
+declare void @vr1_gc_leave(i64)
+declare i64 @vr1_gc_op(i32, i64, i64)
 declare void @vr1_i64(i64)
 declare void @vr1_u64(i64)
 declare void @vr1_bool(i32)
@@ -30,7 +34,7 @@ fn llvm(t: Type) -> String {
         I8 | U8 => "i8",
         I16 | U16 => "i16",
         I32 | U32 => "i32",
-        I64 | U64 => "i64",
+        Gc | I64 | U64 => "i64",
         F32 => "float",
         F64 => "double",
         Bool | Unit => "i1",
@@ -131,10 +135,29 @@ impl Emitter {
             params.join(", ")
         )
         .unwrap();
+        let managed = f.locals.iter().any(|l| l.ty == Type::Gc);
+        if managed {
+            writeln!(
+                self.body,
+                "  %base = call i64 @vr1_gc_enter(i64 {})",
+                f.locals.len()
+            )
+            .unwrap();
+        }
         // One allocation per slot in the prologue, never on a loop back edge.
         for (i, local) in f.locals.iter().enumerate() {
             let ty = llvm(local.ty);
             writeln!(self.body, "  %s{i} = alloca {ty}").unwrap();
+            if local.ty == Type::Gc {
+                writeln!(self.body, "  %root{i} = add i64 %base, {i}").unwrap();
+                if i < f.arity {
+                    writeln!(
+                        self.body,
+                        "  call void @vr1_gc_root(i64 %root{i}, i64 %p{i})"
+                    )
+                    .unwrap();
+                }
+            }
             if i < f.arity {
                 writeln!(self.body, "  store {ty} %p{i}, ptr %s{i}").unwrap();
             }
@@ -146,6 +169,13 @@ impl Emitter {
                 let dst = inst.destination.0;
                 let value = self.operation(f, inst);
                 let ty = llvm(f.locals[dst].ty);
+                if f.locals[dst].ty == Type::Gc {
+                    writeln!(
+                        self.body,
+                        "  call void @vr1_gc_root(i64 %root{dst}, i64 {value})"
+                    )
+                    .unwrap();
+                }
                 writeln!(self.body, "  store {ty} {value}, ptr %s{dst}").unwrap();
             }
             match block.end {
@@ -161,6 +191,9 @@ impl Emitter {
                 }
                 Terminator::Return(slot) => {
                     let value = slot.map_or_else(|| "0".into(), |s| self.load(f, s));
+                    if managed {
+                        self.body.push_str("  call void @vr1_gc_leave(i64 %base)\n");
+                    }
                     writeln!(self.body, "  ret {ret} {value}").unwrap();
                 }
             }

@@ -407,7 +407,7 @@ impl Builder<'_> {
             }
             Call { args, .. } => {
                 let target = match self.typed.resolved.calls[&expr.span] {
-                    Callee::Println => Callee::Println,
+                    c @ (Callee::Managed(_) | Callee::Println) => c,
                     Callee::Function(_) => Callee::Function(self.instance.calls[&expr.span]),
                 };
                 let args = args.iter().map(|arg| self.expr(arg)).collect();

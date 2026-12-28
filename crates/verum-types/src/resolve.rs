@@ -32,6 +32,9 @@ pub(super) fn resolve<'a>(
     catalog: &mut Catalog,
 ) -> Resolved<'a> {
     let mut functions = BTreeMap::from([("println".to_owned(), Callee::Println)]);
+    for (op, (name, _, _)) in crate::MANAGED.iter().enumerate() {
+        functions.insert(name.to_string(), Callee::Managed(op));
+    }
     let mut signatures = Vec::new();
     for (index, node) in program.functions.iter().enumerate() {
         let f = &node.value;
@@ -381,6 +384,10 @@ impl<'a> Resolver<'a, '_> {
                                         1 => "1 argument".to_owned(),
                                         _ => format!("{count} arguments"),
                                     })
+                                }
+                                Callee::Managed(op) => {
+                                    let n = crate::MANAGED[op].1.len();
+                                    (n != args.len()).then(|| format!("{n} arguments"))
                                 }
                                 Callee::Println => {
                                     args.is_empty().then(|| "at least 1 argument".to_owned())

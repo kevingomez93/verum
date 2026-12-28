@@ -51,6 +51,7 @@ pub(super) fn primitive(s: &str) -> Option<Type> {
         "f32" => F32,
         "f64" => F64,
         "String" => String,
+        "Gc" => Gc,
         "Unit" => Unit,
         "bool" => Bool,
         _ => return None,
@@ -194,7 +195,8 @@ impl Catalog {
             }
             return format!("{path}::{tail}");
         }
-        if matches!(head, "Option" | "Result" | "println")
+        if crate::MANAGED.iter().any(|entry| entry.0 == head)
+            || matches!(head, "Option" | "Result" | "println")
             || raw.contains("::") && !self.definitions.contains_key(&qualified(module, head))
         {
             return raw.into();

@@ -29,6 +29,7 @@ fn diagnostic(
 }
 
 struct Frame<'a> {
+    base: usize,
     function: &'a Function,
     slots: Vec<Option<Value>>,
     block: BlockId,
@@ -40,6 +41,7 @@ struct Frame<'a> {
 impl<'a> Frame<'a> {
     fn new(function: &'a Function, return_to: Option<Slot>) -> Self {
         Self {
+            base: 0,
             function,
             slots: vec![None; function.locals.len()],
             block: BlockId(0),
@@ -48,6 +50,13 @@ impl<'a> Frame<'a> {
         }
     }
 
+    fn store(&mut self, s: Slot, v: Value, heap: &mut verum_runtime::gc::Heap) {
+        if self.function.locals[s.0].ty == verum_mir::Type::Gc {
+            let Value::Int(id) = v else { unreachable!() };
+            heap.root(self.base + s.0, id as i64);
+        }
+        self.slots[s.0] = Some(v);
+    }
     fn read(&self, slot: Slot) -> &Value {
         self.slots[slot.0]
             .as_ref()
@@ -116,7 +125,13 @@ pub fn run(
                 "define fn main() to run this file",
             )
         })?;
+    let gc_error = |span, msg: &'static str| {
+        diagnostic(span, "E0307", msg, "check managed edges and heap limits")
+    };
+    let mut heap = verum_runtime::gc::Heap::default();
     let mut stack = vec![Frame::new(main, None)];
+    heap.enter(main.locals.len())
+        .map_err(|msg| gc_error(main.span, msg))?;
 
     loop {
         let depth = stack.len();
@@ -174,6 +189,23 @@ pub fn run(
                     let ty = frame.function.locals[a.0].ty;
                     arithmetic::binary(*op, ty, frame.read(*a), frame.read(*b), inst.span)?
                 }
+                Operation::Call(Callee::Managed(op), args) => {
+                    let mut values = [0i64; 2];
+                    for (v, &s) in values.iter_mut().zip(args) {
+                        let Value::Int(i) = frame.read(s) else {
+                            unreachable!()
+                        };
+                        *v = *i as i64;
+                    }
+                    let result = heap
+                        .apply(*op as u32, values[0], values[1])
+                        .map_err(|msg| gc_error(inst.span, msg))?;
+                    if frame.function.locals[dst.0].ty == verum_mir::Type::Unit {
+                        Value::Unit
+                    } else {
+                        Value::Int(result.into())
+                    }
+                }
                 Operation::Call(Callee::Println, args) => {
                     frame.print(args, output).map_err(|err| {
                         diagnostic(
@@ -195,14 +227,17 @@ pub fn run(
                         ));
                     }
                     let mut callee = Frame::new(&program.functions()[*id], Some(dst));
-                    for (param, &arg) in callee.slots.iter_mut().zip(args) {
-                        *param = Some(frame.read(arg).clone());
+                    callee.base = heap
+                        .enter(callee.slots.len())
+                        .map_err(|msg| gc_error(inst.span, msg))?;
+                    for (i, &arg) in args.iter().enumerate() {
+                        callee.store(Slot(i), frame.read(arg).clone(), &mut heap);
                     }
                     stack.push(callee);
                     continue;
                 }
             };
-            frame.slots[dst.0] = Some(result);
+            frame.store(dst, result, &mut heap);
             continue;
         }
 
@@ -219,8 +254,9 @@ pub fn run(
                     return Ok(());
                 };
                 let value = slot.map_or(Value::Unit, |s| frame.read(s).clone());
+                heap.leave(frame.base);
                 stack.pop();
-                stack.last_mut().unwrap().slots[dst.0] = Some(value);
+                stack.last_mut().unwrap().store(dst, value, &mut heap);
             }
         }
     }

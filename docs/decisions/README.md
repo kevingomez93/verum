@@ -12,5 +12,6 @@
 | [0008](0008-value-types.md) | Value layouts, specialization and module boundaries | Accepted |
 | [0009](0009-refinements.md) | Loop-free MIR verification with bit-vectors and Z3 | Accepted |
 | [0010](0010-contracts.md) | Inductive contracts, modular calls and proof erasure | Accepted |
+| [0011](0011-managed-heap.md) | Precise single-mutator collector and root ABI | Accepted |
 
 For each consequential change, add a file named `NNNN-short-title.md` and link it here. Include date, status, context, decision, alternatives, consequences and validation evidence. Use Proposed, Accepted, Rejected or Superseded. Preserve historical decisions and link both records when replacing one.

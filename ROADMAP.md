@@ -1,6 +1,6 @@
 # Development roadmap
 
-Implement one phase at a time. Phases 0 through 8 are complete. All later phases await approval. The [original requirements](docs/PROJECT_BRIEF.txt) give the full scope, examples and acceptance criteria for each numbered phase.
+Implement one phase at a time. Phases 0 through 9 are complete. All later phases await approval. The [original requirements](docs/PROJECT_BRIEF.txt) give the full scope, examples and acceptance criteria for each numbered phase.
 
 ## Version milestones
 
@@ -32,7 +32,7 @@ Version milestones group the engineering phases below. A version number alone ma
 | 06 | Value types and modules | Check aggregates, exhaustive matches, generics, Option, Result, arrays and imports. Document layout and mutation. [Report](docs/phases/phase-06.md) |
 | 07 | Refinements and SMT | Export obligations. Prove and reject Positive examples. Test machine bounds, counterexamples, unknowns, timeouts and unsupported cases. [Report](docs/phases/phase-07.md) |
 | 08 | Contracts and termination | Verify both correct and deliberately faulty examples for functions, array access, loops and decreases clauses. [Report](docs/phases/phase-08.md) |
-| 09 | Precise single-mutator GC | Exercise roots, cycles, deep graphs, frequent collections, accounting and failure paths. |
+| 09 | Precise single-mutator GC | Exercise roots, cycles, deep graphs, frequent collections, accounting and failure paths. [Report](docs/phases/phase-09.md) |
 | 10 | Lean GC model | Prove the seven model properties and document the refinement gap to Rust and generated roots. |
 | 11 | Standard library | Test collections, I/O, math, strings, time and validation at JSON boundaries. |
 | 12 | Async and concurrency | Exercise tasks, timers, cancellation, channels and suspended roots with a single-threaded Tokio executor first. |

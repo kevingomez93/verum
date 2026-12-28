@@ -144,3 +144,7 @@ SMT
 ```
 
 The answers should be `sat` followed by `unsat`. Select and pin a Lean 4 toolchain when the first formal project is created. Recheck the LLVM version on new hosts and the solver version before verification.
+
+## Collector checks
+
+Set `VERUM_GC_STRESS=1` to collect before each allocation. Unset it for the adaptive threshold. Set `VERUM_GC_LIMIT` to a decimal object count to force a managed allocation limit. Run `cargo test --frozen -p verum-runtime` and `cargo test --frozen -p verum-cli --test native gc_stress`. On macOS use `VERUM_GC_STRESS=1 leaks --atExit -- target/p9app` after building the example with `./target/debug/verum build --release examples/gc/main.vrm -o target/p9app`.

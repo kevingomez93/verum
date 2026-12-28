@@ -4,7 +4,7 @@ use std::{env, path::PathBuf, process::Command};
 
 fn main() {
     let source = "../verum-runtime/src/lib.rs";
-    println!("cargo:rerun-if-changed={source}");
+    println!("cargo:rerun-if-changed=../verum-runtime/src");
     let archive = PathBuf::from(env::var_os("OUT_DIR").unwrap()).join("libverum_runtime.a");
     let status = Command::new(env::var_os("RUSTC").unwrap())
         .args([

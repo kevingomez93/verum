@@ -87,3 +87,7 @@ The current ABI supports printing and arithmetic traps. Define managed represent
 ## Validation strategy
 
 Test each stage against its own input representation. Add snapshots for syntax and diagnostics, properties and fuzzing for frontend progress and spans, compile-pass/fail suites for semantics, interpreter/native comparisons for codegen, negative and timeout cases for verification and stress tests for roots and collections. Every compiler bug gets a regression case. See the [trust boundaries](docs/verification/TRUSTED_COMPUTING_BASE.md) and [phase gates](ROADMAP.md).
+
+## Managed execution
+
+[ADR 0011](docs/decisions/0011-managed-heap.md) extends the runtime ABI with precise slot roots and managed node operations. The native runtime archive and interpreter share the collector. Execution comparisons check root publication and ABI agreement but can miss shared collector errors.

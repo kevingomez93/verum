@@ -1,0 +1,26 @@
+fn chain(n: i64) -> Gc {
+    let node = gc_new(n);
+    if n == 0 { return node; }
+    gc_link(node, chain(n - 1));
+    return node;
+}
+
+fn cycle(a: Gc, b: Gc) {
+    gc_link(a, b);
+    gc_link(b, a);
+    gc_collect();
+    println(gc_value(gc_next(a)), gc_value(gc_next(b)));
+}
+
+fn discard() {
+    cycle(gc_new(7), gc_new(42));
+}
+
+fn main() {
+    discard();
+    gc_collect();
+    println(gc_live());
+    let head = chain(32);
+    gc_collect();
+    println(gc_value(head), gc_value(gc_next(head)), gc_live());
+}

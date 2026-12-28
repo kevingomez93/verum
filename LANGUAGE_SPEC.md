@@ -297,3 +297,19 @@ A goal is Proven only when Z3 reports unsatisfiability of the path assumptions a
 Planned extensions include traits, closures, async functions and managed storage. Indexed vectors, `Fin<N>`, equality and explicit proofs come after normalization and termination rules are specified.
 
 The initial design excludes implicit nulls, implicit unsafe pointer manipulation, undefined overflow, unrestricted reflection, implicit mutable globals and unchecked memory access. Isolate future FFI and unsafe operations behind documented boundaries. Open language decisions include managed value representation, aliasing and concurrency.
+
+## Managed nodes
+
+The opaque type `Gc` is available in Standard programs. Copying a handle shares the node. A node stores a signed 64-bit integer and one initially empty edge. Direct bindings, function results, arguments and temporaries may hold handles. Arithmetic, comparison, direct printing and storage in aggregates are rejected.
+
+| Built-in | Behavior |
+| --- | --- |
+| `gc_new(i64) -> Gc` | Allocate a new node |
+| `gc_value(Gc) -> i64` | Read the payload |
+| `gc_link(Gc, Gc)` | Replace the first node's edge with the second handle |
+| `gc_next(Gc) -> Gc` | Follow the edge, trapping on an empty edge |
+| `gc_collect()` | Run a complete collection synchronously |
+| `gc_live() -> i64` | Count currently allocated cells, including unswept garbage |
+| `gc_collections() -> i64` | Count completed collections |
+
+E0307 covers missing edges and managed allocation failure. The collector retains typed slot values until replacement or frame exit. The verifier rejects managed operations. No program can depend on a specific physical address.

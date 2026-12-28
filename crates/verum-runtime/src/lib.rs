@@ -79,3 +79,4 @@ pub extern "C" fn vr1_file_trap(code: u32, file: u32, start: u64, end: u64) -> !
     );
     process::exit(1);
 }
+pub mod gc;

@@ -6,7 +6,7 @@ rust-version.workspace = true
 publish.workspace = true
 
 [lib]
-crate-type = ["staticlib"]
+crate-type = ["staticlib","rlib"]
 
 # Narrow exception for the C exports and the single byte-slice conversion.
 [lints.rust]

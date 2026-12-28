@@ -64,6 +64,21 @@ impl Emitter {
                 let ret = llvm(f.locals[inst.destination.0].ty);
                 self.value(format!("call {ret} @v{id}({})", params.join(", ")))
             }
+            Operation::Call(Callee::Managed(op), args) => {
+                let mut values = ["0".to_owned(), "0".to_owned()];
+                for (v, &s) in values.iter_mut().zip(args) {
+                    *v = self.load(f, s);
+                }
+                let result = self.value(format!(
+                    "call i64 @vr1_gc_op(i32 {op}, i64 {}, i64 {})",
+                    values[0], values[1]
+                ));
+                if f.locals[inst.destination.0].ty == Type::Unit {
+                    "0".into()
+                } else {
+                    result
+                }
+            }
             Operation::Call(Callee::Println, args) => {
                 for (i, &arg) in args.iter().enumerate() {
                     if i != 0 {

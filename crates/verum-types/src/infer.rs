@@ -38,8 +38,11 @@ pub(super) fn infer<'a>(
             Rule::Number => ty.bounds().is_some() || ty.float(),
             Rule::Signed => ty.bounds().is_some_and(|(lo, _)| lo < 0) || ty.float(),
             Rule::Integer => ty.bounds().is_some(),
-            Rule::Printable => !matches!(ty, Type::Unit | Type::Aggregate(_) | Type::Param(_)),
-            Rule::Comparable => !matches!(ty, Type::Aggregate(_) | Type::Param(_)),
+            Rule::Printable => !matches!(
+                ty,
+                Type::Unit | Type::Gc | Type::Aggregate(_) | Type::Param(_)
+            ),
+            Rule::Comparable => !matches!(ty, Type::Gc | Type::Aggregate(_) | Type::Param(_)),
         };
         if !valid {
             let (code, message, help) = match rule {
@@ -250,6 +253,11 @@ impl Context<'_, '_> {
             Match(x, arms) => self.matching(expr, x, arms, want),
             Group(inner) => self.expr_as(inner, want),
             Call { args, .. } => match self.hir.calls[&expr.span] {
+                Callee::Managed(op) => {
+                    let (_, params, result) = crate::MANAGED[op];
+                    let pairs = args.iter().zip(params.iter().copied()).collect();
+                    self.apply(expr.span, 0, pairs, result, want)
+                }
                 Callee::Println => {
                     if self.hir.explicit.contains_key(&expr.span) {
                         self.errors.push(error(

@@ -32,6 +32,7 @@ pub enum Type {
     F64,
     Bool,
     String,
+    Gc,
     Unit,
     Param(usize),
     Aggregate(usize),
@@ -71,7 +72,7 @@ impl fmt::Display for Type {
         match self {
             Self::Param(i) => write!(f, "T{i}"),
             Self::Aggregate(i) => write!(f, "A{i}"),
-            Self::String | Self::Unit => write!(f, "{self:?}"),
+            Self::Gc | Self::String | Self::Unit => write!(f, "{self:?}"),
             _ => f.write_str(&format!("{self:?}").to_ascii_lowercase()),
         }
     }
@@ -85,6 +86,21 @@ pub enum Callee {
     /// Source-order index in Program::functions and Resolved::signatures.
     Function(usize),
     Println,
+    Managed(usize),
+}
+pub const MANAGED: &[(&str, &[Type], Type)] = &[
+    ("gc_new", &[Type::I64], Type::Gc),
+    ("gc_value", &[Type::Gc], Type::I64),
+    ("gc_link", &[Type::Gc, Type::Gc], Type::Unit),
+    ("gc_next", &[Type::Gc], Type::Gc),
+    ("gc_collect", &[], Type::Unit),
+    ("gc_live", &[], Type::I64),
+    ("gc_collections", &[], Type::I64),
+];
+impl Callee {
+    pub fn managed_name(op: usize) -> &'static str {
+        MANAGED[op].0
+    }
 }
 
 #[derive(Debug, PartialEq, Eq)]
@@ -151,6 +167,18 @@ pub fn check(parsed: &Parsed) -> Result<TypedProgram<'_>, Vec<Diagnostic>> {
             catalog.layouts = std::mem::take(&mut typed.layouts);
             specialize::expand(&mut typed, &mut catalog).map_err(|e| vec![e])?;
             typed.layouts = catalog.layouts;
+            if typed
+                .layouts
+                .iter()
+                .any(|l| l.args.contains(&Type::Gc) || l.fields.iter().any(|f| f.1 == Type::Gc))
+            {
+                return Err(vec![error(
+                    parsed.program.span,
+                    "E0252",
+                    "managed aggregate fields are unsupported",
+                    "keep Gc references in direct locals or parameters",
+                )]);
+            }
             return Ok(typed);
         }
     }

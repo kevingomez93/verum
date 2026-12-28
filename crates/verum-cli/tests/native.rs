@@ -446,3 +446,59 @@ fn erased_proofs_keep_function_indices_and_effects_in_both_profiles() {
     )
     .compare(Some(b"42\n42\n"), None);
 }
+
+#[test]
+fn gc_stress_roots_cycles_and_recursive_returns() {
+    let c = Case::new(include_str!("../../../examples/gc/main.vrm"));
+    let expected = b"42 7\n0\n32 31 33\n";
+    c.compare(Some(expected), None);
+    for args in [&["build"][..], &["build", "--release"][..]] {
+        assert!(c.cli(args).status.success());
+    }
+    for exe in [
+        VERUM,
+        "./target/verum/debug/main",
+        "./target/verum/release/main",
+    ] {
+        let mut cmd = Command::new(c.0.join(exe));
+        if exe == VERUM {
+            cmd.args(["run", "main.vrm"]);
+        }
+        let out = cmd
+            .current_dir(&c.0)
+            .env("VERUM_GC_STRESS", "1")
+            .output()
+            .unwrap();
+        assert!(out.status.success(), "{out:?}");
+        assert_eq!(out.stdout, expected);
+        let oom = cmd.env("VERUM_GC_LIMIT", "1").output().unwrap();
+        assert_eq!(oom.status.code(), Some(1));
+        assert!(String::from_utf8_lossy(&oom.stderr).contains("E0307"));
+    }
+}
+#[test]
+fn managed_handles_are_opaque() {
+    for source in [
+        "fn main(){gc_value(1);}",
+        "fn main(){println(gc_new(1));}",
+        "fn main(){let a=[gc_new(1)];}",
+        "fn main(){gc_new();}",
+    ] {
+        assert!(
+            !Case::new(source)
+                .cli(&["check", "main.vrm"])
+                .status
+                .success()
+        );
+    }
+    let c = Case::new("fn main(){gc_next(gc_new(0));}");
+    for out in [c.cli(&["run", "main.vrm"]), {
+        assert!(c.cli(&["build"]).status.success());
+        Command::new(c.0.join("target/verum/debug/main"))
+            .output()
+            .unwrap()
+    }] {
+        assert_eq!(out.status.code(), Some(1));
+        assert!(String::from_utf8_lossy(&out.stderr).contains("E0307"));
+    }
+}

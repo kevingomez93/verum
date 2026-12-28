@@ -454,14 +454,14 @@ checksum = "7dd6e30e90baa6f72411720665d41d89b9a3d039dc45b8faea1ddd07f617f6af"
 
 [[package]]
 name = "verum-ast"
-version = "0.3.0"
+version = "0.4.0-alpha.1"
 dependencies = [
  "verum-diagnostics",
 ]
 
 [[package]]
 name = "verum-cli"
-version = "0.3.0"
+version = "0.4.0-alpha.1"
 dependencies = [
  "clap",
  "verum-codegen",
@@ -476,7 +476,7 @@ dependencies = [
 
 [[package]]
 name = "verum-codegen"
-version = "0.3.0"
+version = "0.4.0-alpha.1"
 dependencies = [
  "criterion",
  "inkwell",
@@ -489,26 +489,27 @@ dependencies = [
 
 [[package]]
 name = "verum-diagnostics"
-version = "0.3.0"
+version = "0.4.0-alpha.1"
 dependencies = [
  "ariadne",
 ]
 
 [[package]]
 name = "verum-interpreter"
-version = "0.3.0"
+version = "0.4.0-alpha.1"
 dependencies = [
  "criterion",
  "verum-diagnostics",
  "verum-lexer",
  "verum-mir",
  "verum-parser",
+ "verum-runtime",
  "verum-types",
 ]
 
 [[package]]
 name = "verum-lexer"
-version = "0.3.0"
+version = "0.4.0-alpha.1"
 dependencies = [
  "criterion",
  "unicode-ident",
@@ -517,7 +518,7 @@ dependencies = [
 
 [[package]]
 name = "verum-mir"
-version = "0.3.0"
+version = "0.4.0-alpha.1"
 dependencies = [
  "verum-ast",
  "verum-diagnostics",
@@ -528,7 +529,7 @@ dependencies = [
 
 [[package]]
 name = "verum-parser"
-version = "0.3.0"
+version = "0.4.0-alpha.1"
 dependencies = [
  "criterion",
  "verum-ast",
@@ -538,11 +539,11 @@ dependencies = [
 
 [[package]]
 name = "verum-runtime"
-version = "0.3.0"
+version = "0.4.0-alpha.1"
 
 [[package]]
 name = "verum-types"
-version = "0.3.0"
+version = "0.4.0-alpha.1"
 dependencies = [
  "criterion",
  "verum-ast",
@@ -553,7 +554,7 @@ dependencies = [
 
 [[package]]
 name = "verum-verify"
-version = "0.3.0"
+version = "0.4.0-alpha.1"
 dependencies = [
  "verum-ast",
  "verum-diagnostics",

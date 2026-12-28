@@ -20,7 +20,7 @@ cargo build --workspace --locked
 ./target/debug/verum check examples/fibonacci/main.vrm
 ```
 
-The version command prints `verum 0.3.0`. Successful commands write to stdout and return 0. Use `-V` or `-h` for short forms. Running without arguments prints help on stderr and exits 2. Unsupported commands and flags also exit 2.
+The version command prints `verum 0.4.0-alpha.1`. Successful commands write to stdout and return 0. Use `-V` or `-h` for short forms. Running without arguments prints help on stderr and exits 2. Unsupported commands and flags also exit 2.
 
 ## Verify a program
 
@@ -189,3 +189,7 @@ This runs formatting, Clippy with warnings denied, tests and a debug build. Afte
 - [Language specification](LANGUAGE_SPEC.md), [compiler architecture](ARCHITECTURE.md) and [trust boundaries](docs/verification/TRUSTED_COMPUTING_BASE.md)
 - [Roadmap](ROADMAP.md), [decisions](docs/decisions/README.md), [development instructions](AGENTS.md) and [changelog](CHANGELOG.md)
 - [Original project brief](docs/PROJECT_BRIEF.txt) preserves the full design examples and phase requirements. Check the status file for current scope.
+
+## Managed heap
+
+The [GC example](examples/gc/main.vrm) creates a cycle, discards its frame and builds a rooted chain recursively. Run it under allocation stress with `VERUM_GC_STRESS=1 ./target/debug/verum run examples/gc/main.vrm`. Expected lines are `42 7`, `0` and `32 31 33`. See [Phase 9](docs/phases/phase-09.md).

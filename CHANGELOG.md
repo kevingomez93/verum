@@ -1,5 +1,9 @@
 # Changelog
 
+## v0.4.0-alpha.1 · 2026-12-28 · Phase 9
+
+Added precise mark-and-sweep collection, managed nodes and shadow-stack integration in the interpreter and native compiler. [Report](docs/phases/phase-09.md)
+
 ## v0.3.0 · 2026-12-21 · Phase 8 · Formal contracts
 
 - Added modular function summaries, `assert`, `old`, `invariant` and `decreases`, including induction for annotated loops and direct recursion.
