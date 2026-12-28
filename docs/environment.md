@@ -1,6 +1,6 @@
 # Development environment
 
-## Workspace setup through Phase 7
+## Workspace setup through Phase 8
 
 Check `uname -sm`, `cc --version`, `rustup show`, `rustc -Vv` and `cargo -V` first. Skip installation steps for tools already available.
 
@@ -68,7 +68,7 @@ Phase 5 adds the LLVM backend and native Rust static library. Refresh the depend
 
 Phase 6 updates all ten packages to 0.2.0 and keeps the toolchain and dependency set. Run `./target/debug/verum run examples/values/main.vrm` and `./target/debug/verum run examples/modules/main.vrm`. Sibling files are resolved relative to the root source path. The native check covers all five example programs and three runtime traps. To measure object emission for the values example, run `cargo bench --frozen -p verum-codegen --bench emit -- object/values --measurement-time 5 --sample-size 50`.
 
-Phase 7 adds `verum-verify` using workspace dependencies. From the repository root run `CARGO_NET_OFFLINE=true ./scripts/check-verification.sh`. This checks positive and negative examples, an independent SMT replay, the interpreter, and both native profiles. The release executable, IR and queries are under `target/verum/phase7`.
+Phases 7 and 8 add `verum-verify` using workspace dependencies. From the repository root run `CARGO_NET_OFFLINE=true ./scripts/check-verification.sh`. This checks positive and negative examples, an independent SMT replay, the interpreter, and both native profiles. The release executable, IR and queries are under `target/verum/phase8`. Run `./target/debug/verum verify examples/contracts/main.vrm` to check the full contracts example. The workflow exercises the same script on macOS.
 
 ## Inspection on 2026-12-21
 

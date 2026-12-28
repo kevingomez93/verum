@@ -43,7 +43,7 @@ An iterative dispatch loop maintains a vector of frames. A frame stores the curr
 
 ## Pipeline and planned stages
 
-A future `verum-compiler` driver will own source snapshots, target settings and compilation policy. It will invoke explicit stage functions and return artifacts and structured diagnostics. The CLI and language server will use the same driver. The CLI currently drives all stages below except independent proof checking and erasure. It selects mandatory verification for annotations and explicit verification requests.
+A future `verum-compiler` driver will own source snapshots, target settings and compilation policy. It will invoke explicit stage functions and return artifacts and structured diagnostics. The CLI and language server will use the same driver. The CLI currently drives all stages below except independent certificate checking. It selects mandatory verification for annotations and explicit verification requests.
 
 | Stage | Input → output | Responsibility |
 | --- | --- | --- |
@@ -61,9 +61,11 @@ A future `verum-compiler` driver will own source snapshots, target settings and 
 
 ## Verification flow
 
-The resolver keeps base types for ordinary inference and retains source aliases and binding IDs. The verifier validates predicates and tracks symbolic slots through the lowered graph. A worklist carries a path guard and a stack of frames. Branches fork both, calls push a frame and returns resume the caller. Each function also has a separate check with arbitrary inputs in its declared domain. Parameter slots are immutable. Flat arrays use symbolic scalar elements and conditional selection for reads and writes. Unsupported operations or resource limits stop generation before any export or executable output.
+The resolver keeps base types for ordinary inference and retains source aliases and binding IDs. The verifier validates predicates and tracks symbolic slots through the lowered graph. A worklist carries a path guard and a stack of frames. Branches fork both. Calls without postconditions push a frame. Contracted calls use a fresh result constrained by the verified summary after checking the entry conditions. Each function also has a separate check with arbitrary inputs in its declared domain. Parameter slots are immutable. Flat arrays use symbolic scalar elements and conditional selection for reads and writes. Unsupported operations or resource limits stop generation before any export or executable output.
 
-Each condition stores a span, check kind, guard, goal and optional witness terms. A later guard may include earlier mandatory checks. All results must be Proven. The solver sees a quantifier-free bit-vector query per obligation. `emit-smt` shares definitions with push/pop and resets between functions. The interpreter and backend receive the same graph used to generate obligations. They preserve dynamic traps. Direct library users must enforce the CLI policy themselves. Static type checking or obtaining a MIR graph alone supplies no proof.
+Each condition stores a span, check kind, guard, goal and optional witness terms. A later guard may include earlier mandatory checks. All results must be Proven. The solver sees a quantifier-free bit-vector query per obligation. `emit-smt` shares definitions with push/pop and resets between functions. The interpreter and backend receive the executable graph after removal of proof metadata and lemma functions and remapping of call targets. They preserve dynamic traps. Direct library users must enforce the CLI policy themselves. Static type checking or obtaining a MIR graph alone supplies no proof.
+
+[ADR 0010](docs/decisions/0010-contracts.md) extends the Phase 7 verifier. Verification lowering records specification events before instructions or terminators, with lexical bindings keyed by their slot or ghost declaration span. Loop checkpoints record written slots and snapshot the scalar environment. Arbitrary values replace initialized writes before checking the invariant-preserving step and exit path. A back edge ends the path only after generating the induction and strict decrease obligations. The call graph excludes mutual recursion. Self-calls require a smaller measure before importing a summary.
 
 ## Source identity and errors
 

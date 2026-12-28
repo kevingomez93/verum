@@ -1,4 +1,4 @@
-(* Verum v0.3.0-alpha.1. Terminals in quotes, { repetition }, [ optional ].
+(* Verum v0.3.0. Terminals in quotes, { repetition }, [ optional ].
    Identifier, integer, float, string, boolean and EOF come from the lexer.
    Whitespace and comments have already been removed. *)
 program      = { item | module | refinement }, EOF ;
@@ -7,8 +7,8 @@ module       = ("mod" | "module"), identifier, (";" | "{", { item }, "}") ;
 item         = function | struct | enum | import ;
 import       = "use", path, ";" ;
 path         = identifier, { "::", identifier } ;
-function     = "fn", identifier, [ generics ], "(", [ parameters ], ")", [ "->", type ],
-               { "requires", expression }, { "ensures", expression }, block ;
+function     = [ "pure" | "proof" ], "fn", identifier, [ generics ], "(", [ parameters ], ")", [ "->", type ],
+               { "requires", expression }, { "ensures", expression }, [ "decreases", expression ], block ;
 parameters   = parameter, { ",", parameter }, [ "," ] ;
 parameter    = identifier, ":", type ;
 generics     = "<", names, ">" ;
@@ -21,14 +21,19 @@ struct       = "struct", identifier, [ generics ], "{", parameters, "}" ;
 enum         = "enum", identifier, [ generics ], "{", variant, { ",", variant }, [ "," ], "}" ;
 variant      = identifier, [ "(", [ types ], ")" ] ;
 block        = "{", { statement }, [ match ], "}" ;
-statement    = binding | assignment | return | block | conditional | loop
+statement    = binding | assignment | return | block | conditional | loop | specification
              | expression, ";" ;
 binding      = "let", [ "mut" ], identifier,
                ( ":", type, [ "=", expression ] | "=", expression ), ";" ;
 assignment   = identifier, { projection }, ( "=" | "+=" | "-=" | "*=" | "/=" | "%=" ), expression, ";" ;
 return       = "return", [ expression ], ";" ;
 conditional  = "if", expression, block, [ "else", ( block | conditional ) ] ;
-loop         = "while", expression, block ;
+loop         = "while", expression, { "invariant", expression }, [ "decreases", expression ], block ;
+specification = "assert", expression, ";"
+              | "ghost", "let", identifier, [ ":", identifier ], "=", expression, ";"
+              | "proof", identifier, "(", [ arguments ], ")", ";" ;
+(* "pure" is contextual before "fn". old(expression) uses ordinary call syntax
+   and binds to a snapshot only in specifications. *)
 
 (* Lowest binding power first. Binary operators associate to the left. *)
 expression   = conjunction, { "||", conjunction } ;

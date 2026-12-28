@@ -1,6 +1,6 @@
 # Development roadmap
 
-Implement one phase at a time. Phases 0 through 7 are complete. All later phases await approval. The [original requirements](docs/PROJECT_BRIEF.txt) give the full scope, examples and acceptance criteria for each numbered phase.
+Implement one phase at a time. Phases 0 through 8 are complete. All later phases await approval. The [original requirements](docs/PROJECT_BRIEF.txt) give the full scope, examples and acceptance criteria for each numbered phase.
 
 ## Version milestones
 
@@ -8,7 +8,7 @@ Implement one phase at a time. Phases 0 through 7 are complete. All later phases
 | --- | --- | --- |
 | v0.1.0 | First native AOT compiler | Through Phase 5 |
 | v0.2.0 | Structs, enums and generics | Phase 6 |
-| v0.3.0 | Automatic verification with Z3 | Phase 7 delivered in v0.3.0-alpha.1, Phase 8 pending |
+| v0.3.0 | Automatic verification with Z3 | Phases 7–8 |
 | v0.4.0 | Functional garbage collector | Phases 9–10 |
 | v0.5.0 | Standard library | Phase 11 |
 | v0.6.0 | Async/await | Phase 12 |
@@ -31,7 +31,7 @@ Version milestones group the engineering phases below. A version number alone ma
 | 05 | LLVM native AOT | Link standalone Hello World and Fibonacci binaries. Verify architecture, output 55 and debug/release agreement with the interpreter. [Report](docs/phases/phase-05.md) |
 | 06 | Value types and modules | Check aggregates, exhaustive matches, generics, Option, Result, arrays and imports. Document layout and mutation. [Report](docs/phases/phase-06.md) |
 | 07 | Refinements and SMT | Export obligations. Prove and reject Positive examples. Test machine bounds, counterexamples, unknowns, timeouts and unsupported cases. [Report](docs/phases/phase-07.md) |
-| 08 | Contracts and termination | Verify both correct and deliberately faulty examples for functions, array access, loops and decreases clauses. |
+| 08 | Contracts and termination | Verify both correct and deliberately faulty examples for functions, array access, loops and decreases clauses. [Report](docs/phases/phase-08.md) |
 | 09 | Precise single-mutator GC | Exercise roots, cycles, deep graphs, frequent collections, accounting and failure paths. |
 | 10 | Lean GC model | Prove the seven model properties and document the refinement gap to Rust and generated roots. |
 | 11 | Standard library | Test collections, I/O, math, strings, time and validation at JSON boundaries. |

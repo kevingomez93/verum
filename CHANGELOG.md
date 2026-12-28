@@ -1,5 +1,14 @@
 # Changelog
 
+## v0.3.0 · 2026-12-21 · Phase 8 · Formal contracts
+
+- Added modular function summaries, `assert`, `old`, `invariant` and `decreases`, including induction for annotated loops and direct recursion.
+- Added `pure fn`, mathematical and typed `ghost let` bindings, `proof fn` lemmas and erased proof calls. Kept executable calls and runtime guards intact.
+- Added [contracts examples](examples/contracts/main.vrm), positive and deliberately invalid fixtures, SMT replay, native checks and abstract counterexample labels.
+- The original arithmetic example now has 10 obligations. Reusing the withdrawal contract removes three duplicate checks. All function bodies still require verification.
+
+[Phase 8 report](docs/phases/phase-08.md)
+
 ## v0.3.0-alpha.1 · 2026-12-21 · Phase 7
 
 - Added scalar refinements, preconditions, postconditions and automatic Z3 checks for annotated compilation units. Added `verify`, `emit-smt`, verification modes and per-obligation timeouts.

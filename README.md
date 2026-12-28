@@ -4,7 +4,7 @@
 
 Verum is a proof-oriented language project for reliable services and native applications. The design combines static types, checked arithmetic and optional contracts with ahead-of-time compilation and automatic memory management.
 
-**Verum v0.3.0-alpha.1 adds automatic verification with Z3 for a loop-free subset.** Use `verum build` for a host binary, `verum emit-llvm` for verified LLVM IR and `verum run` for the reference interpreter. You can also inspect tokens, abstract syntax trees (ASTs) and the typed middle intermediate representation (MIR).
+**Verum v0.3.0 verifies contracts, loop invariants and decreasing measures with Z3.** Use `verum build` for a host binary, `verum emit-llvm` for verified LLVM IR and `verum run` for the reference interpreter. You can also inspect tokens, abstract syntax trees (ASTs) and the typed middle intermediate representation (MIR).
 
 ## Build and run
 
@@ -20,7 +20,7 @@ cargo build --workspace --locked
 ./target/debug/verum check examples/fibonacci/main.vrm
 ```
 
-The version command prints `verum 0.3.0-alpha.1`. Successful commands write to stdout and return 0. Use `-V` or `-h` for short forms. Running without arguments prints help on stderr and exits 2. Unsupported commands and flags also exit 2.
+The version command prints `verum 0.3.0`. Successful commands write to stdout and return 0. Use `-V` or `-h` for short forms. Running without arguments prints help on stderr and exits 2. Unsupported commands and flags also exit 2.
 
 ## Verify a program
 
@@ -28,7 +28,7 @@ With `z3` on PATH, try the [withdrawal and indexing example](examples/verified_a
 
 ```console
 $ ./target/debug/verum verify examples/verified_arithmetic/main.vrm
-Verified examples/verified_arithmetic/main.vrm (13 obligations proven)
+Verified examples/verified_arithmetic/main.vrm (10 obligations proven)
 $ ./target/debug/verum run examples/verified_arithmetic/main.vrm
 42 5
 $ ./target/debug/verum check tests/verification_pass/positive.vrm
@@ -43,6 +43,36 @@ z3 target/example.smt2
 ```
 
 Each `unsat` discharges one negated goal. Export alone proves nothing. The [language specification](LANGUAGE_SPEC.md#progressive-verification) explains the supported fragment and the [trust policy](docs/verification/TRUSTED_COMPUTING_BASE.md) explains the scope of the result.
+
+## Verify a loop
+
+A loop invariant describes every visit to the loop header. The compiler checks it before the loop and after an arbitrary iteration. A `decreases` expression supplies an integer measure that must be nonnegative when the body runs and strictly smaller on every back edge.
+
+```text
+fn count(n: u8) -> u8
+    ensures result == n
+{
+    let mut i: u8 = 0;
+    while i < n
+        invariant i <= n
+        decreases n - i
+    {
+        i += 1;
+    }
+    return i;
+}
+```
+
+The [contracts example](examples/contracts/main.vrm) combines a counter, iterative summation, a recursive countdown, maximum, absolute value, withdrawal, safe indexing and proof-only statements.
+
+```console
+$ ./target/debug/verum verify examples/contracts/main.vrm
+Verified examples/contracts/main.vrm (50 obligations proven)
+$ ./target/debug/verum run examples/contracts/main.vrm
+7 9 42 10 5 55 0
+```
+
+Try `./target/debug/verum verify tests/contracts/fail/termination.vrm` for a stalled counter. The verifier rejects its unchanged measure. [Phase 8](docs/phases/phase-08.md) describes the complete local checks and [limitations](KNOWN_LIMITATIONS.md).
 
 ## Try the v0.2.0 features
 
@@ -155,7 +185,7 @@ This runs formatting, Clippy with warnings denied, tests and a debug build. Afte
 
 ## Project guide
 
-- [Current status](STATUS.md), [Phase 7 results](docs/phases/phase-07.md) and [known limitations](KNOWN_LIMITATIONS.md)
+- [Current status](STATUS.md), [Phase 8 results](docs/phases/phase-08.md) and [known limitations](KNOWN_LIMITATIONS.md)
 - [Language specification](LANGUAGE_SPEC.md), [compiler architecture](ARCHITECTURE.md) and [trust boundaries](docs/verification/TRUSTED_COMPUTING_BASE.md)
 - [Roadmap](ROADMAP.md), [decisions](docs/decisions/README.md), [development instructions](AGENTS.md) and [changelog](CHANGELOG.md)
 - [Original project brief](docs/PROJECT_BRIEF.txt) preserves the full design examples and phase requirements. Check the status file for current scope.
