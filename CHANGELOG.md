@@ -1,5 +1,9 @@
 # Changelog
 
+## v0.4.0 · 2026-12-28 · Phase 10
+
+Added a finite heap model, seven Lean theorems, fresh allocation, executable checks and an implementation refinement plan. [Report](docs/phases/phase-10.md)
+
 ## v0.4.0-alpha.1 · 2026-12-28 · Phase 9
 
 Added precise mark-and-sweep collection, managed nodes and shadow-stack integration in the interpreter and native compiler. [Report](docs/phases/phase-09.md)

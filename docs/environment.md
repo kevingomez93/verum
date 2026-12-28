@@ -143,8 +143,21 @@ z3 -in -smt2 <<'SMT'
 SMT
 ```
 
-The answers should be `sat` followed by `unsat`. Select and pin a Lean 4 toolchain when the first formal project is created. Recheck the LLVM version on new hosts and the solver version before verification.
+The answers should be `sat` followed by `unsat`. The formal heap model uses Lean 4.19.0. Recheck the LLVM version on new hosts and the solver version before verification.
 
 ## Collector checks
 
 Set `VERUM_GC_STRESS=1` to collect before each allocation. Unset it for the adaptive threshold. Set `VERUM_GC_LIMIT` to a decimal object count to force a managed allocation limit. Run `cargo test --frozen -p verum-runtime` and `cargo test --frozen -p verum-cli --test native gc_stress`. On macOS use `VERUM_GC_STRESS=1 leaks --atExit -- target/p9app` after building the example with `./target/debug/verum build --release examples/gc/main.vrm -o target/p9app`.
+
+## Lean 4 heap model
+
+Run `./scripts/check-gc-model.sh` with elan and the toolchain pinned in `proofs/gc/lean-toolchain`, or set LEAN to an absolute Lean 4.19.0 executable path. The model uses Std only. On the tested Mac the official Darwin AArch64 archive was unpacked under ignored `target/lean419`. Reproduce from the root with
+
+```sh
+mkdir -p target/lean419
+curl -fL https://github.com/leanprover/lean4/releases/download/v4.19.0/lean-4.19.0-darwin_aarch64.tar.zst -o target/lean419.tar.zst
+zstd -dc target/lean419.tar.zst | tar xf - --strip-components 1 -C target/lean419
+LEAN="$PWD/target/lean419/bin/lean" ./scripts/check-gc-model.sh
+```
+
+No global defaults are changed. Cargo clean removes this local toolchain.

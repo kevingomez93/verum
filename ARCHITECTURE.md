@@ -91,3 +91,5 @@ Test each stage against its own input representation. Add snapshots for syntax a
 ## Managed execution
 
 [ADR 0011](docs/decisions/0011-managed-heap.md) extends the runtime ABI with precise slot roots and managed node operations. The native runtime archive and interpreter share the collector. Execution comparisons check root publication and ABI agreement but can miss shared collector errors.
+
+The [Lean collector](proofs/gc/Collector.lean) is independent of Cargo, Z3 and the runtime. [ADR 0012](docs/decisions/0012-finite-heap.md) defines the abstract state and refinement obligations.

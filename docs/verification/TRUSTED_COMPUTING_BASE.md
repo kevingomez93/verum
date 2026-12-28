@@ -46,3 +46,7 @@ The unit is the selected scope. An annotation automatically strengthens Standard
 ## Managed execution
 
 The descriptor, worklist, sweeping, allocator, compiler-generated shadow roots and single-mutator safepoint rules in [ADR 0011](../decisions/0011-managed-heap.md) are trusted. Gc operations are outside the contract verifier. Reference copies alias mutable edges. The scalar verifier's value-isolation assumptions must never be extended to those handles without a heap semantics.
+
+## Abstract collection
+
+[Collector.lean](../../proofs/gc/Collector.lean) trusts Lean 4.19.0, its kernel and imported Std declarations. The printed theorem dependencies are subsets of propext, Classical.choice and Quot.sound. The executable guard examples are tests. The seven universal results concern the finite model and its closure algorithm under fixed roots, complete edge information and no intervening mutation. [ADR 0012](../decisions/0012-finite-heap.md) lists outstanding Rust and compiler simulation obligations. Allocation limits, memory exhaustion, execution time, concurrency and native behavior are outside these theorems.

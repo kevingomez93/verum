@@ -1,21 +1,21 @@
 # Project status · 2026-12-28
 
-**Current milestone** — v0.4.0-alpha.1 with Phase 9 complete. Phase 10 is next.
+**Current milestone** — v0.4.0 with Phase 10 complete. Phase 11 is next.
 
-**Last completed phase** — [09 · Managed runtime](docs/phases/phase-09.md).
+**Last completed phase** — [10 · Abstract heap proofs](docs/phases/phase-10.md).
 
 ## Working features
 
-- All eleven Rust workspace packages and the CLI report 0.4.0-alpha.1. The first native AOT compiler remains the v0.1.0 milestone. See [version milestones](ROADMAP.md).
+- All eleven Rust workspace packages and the CLI report 0.4.0. The first native AOT compiler remains the v0.1.0 milestone. See [version milestones](ROADMAP.md).
 - `tokens`, `ast`, `check`, `mir`, `run`, `emit-llvm` and `build` remain functional. `build --release` selects LLVM O2. Debug selects O0.
 - Structs, enums, generic data and functions, specialization, exhaustive matching, `Option`, `Result`, fixed arrays, checked nested updates and inline and file modules work in both execution paths. See [ADR 0008](docs/decisions/0008-value-types.md).
 - `verify` and `emit-smt` support scalar and flat-array programs, modular function summaries, inductive loop invariants and direct recursion with a decreasing integer measure. Annotations require proofs on every CLI compilation and execution path. [ADR 0009](docs/decisions/0009-refinements.md) explains the arithmetic model. [ADR 0010](docs/decisions/0010-contracts.md) covers assertions, snapshots, ghost bindings and proof erasure.
-- 150 tests passed in each Cargo profile on macOS ARM64. Eight successful examples and three runtime traps matched the interpreter in both Verum profiles. [Terminal transcript](docs/phases/phase-09-terminal.txt)
+- 150 tests passed in each Cargo profile on macOS ARM64. Eight successful examples and three runtime traps matched the interpreter in both Verum profiles. [Terminal transcript](docs/phases/phase-10-terminal.txt)
 - The [GitHub repository](https://github.com/kevingomez93/verum) has one workspace at the root of `main`. See [compiler checks](.github/workflows/compiler.yml).
 
 ## Broken features and blockers
 
-No known failing local tests or Phase 9 blockers. Z3 is required for proofs and full tests. Verified scopes reject mutual recursion, unproved cycles and generic functions. Aggregate layouts must be finite. Generic type parameters are unconstrained. Matching covers booleans and flat variants. Modules are one level deep. The compiler needs shared LLVM 20.1 and linking needs `cc`. Linux validation and GC model proofs remain pending. See [known limitations](KNOWN_LIMITATIONS.md).
+No known failing local tests or Phase 10 blockers. Z3 is required for proofs and full tests. Verified scopes reject mutual recursion, unproved cycles and generic functions. Aggregate layouts must be finite. Generic type parameters are unconstrained. Matching covers booleans and flat variants. Modules are one level deep. The compiler needs shared LLVM 20.1 and linking needs `cc`. Linux validation and implementation refinement proofs remain pending. See [known limitations](KNOWN_LIMITATIONS.md).
 
 ## Resume
 
@@ -24,9 +24,10 @@ From the repository root on this Mac with the dependency cache available, run
 ```sh
 cat AGENTS.md STATUS.md ROADMAP.md LANGUAGE_SPEC.md ARCHITECTURE.md
 cat docs/verification/TRUSTED_COMPUTING_BASE.md docs/decisions/*.md docs/language/grammar.ebnf
-cat docs/phases/phase-09.md
+cat docs/phases/phase-10.md
 git status --short
 z3 -version
+LEAN="$PWD/target/lean419/bin/lean" ./scripts/check-gc-model.sh
 /opt/homebrew/opt/llvm@20/bin/llvm-config --version --shared-mode
 CARGO_NET_OFFLINE=true ./scripts/check.sh
 cargo test --workspace --release --frozen
@@ -58,4 +59,4 @@ Expect `55` for Fibonacci, `7 14` for modules, `42 5` for verified arithmetic an
 
 ## Pending work
 
-Phase 10 requires the seven Lean 4 heap model results in the [master plan](docs/PROJECT_BRIEF.txt). Keep the Rust implementation and compiler integration outside that claim.
+Phase 11 of the [master plan](docs/PROJECT_BRIEF.txt) starts the standard library. Establish runtime ownership and error conventions for dynamic strings, collections and I/O. Validate external data before constructing refined values. The [Lean setup](docs/environment.md) is separate from Cargo.

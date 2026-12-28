@@ -1,6 +1,6 @@
 # Known limitations
 
-## Managed runtime · v0.4.0-alpha.1
+## Managed runtime · v0.4.0
 
 - The verified scope covers the entire compilation unit. An unrelated unsupported function can prevent verification of an annotated program. Explicit Verified and Strict currently enforce the same safety checks. Unannotated Standard supports the wider executable language.
 - Verified programs can use integer and boolean values and flat arrays of 1–256 scalars. Generic functions, general aggregate operations, floats and strings remain unsupported in this scope. Predicates exclude division, remainder, indexing and arbitrary calls. Logical pure helpers must be total single-expression definitions in the supported fragment. Scalar aliases are restricted to root bindings, parameters and results.
@@ -25,7 +25,7 @@
 - Native targets are host-only. There is no cross-compilation, debug symbol generation or external library ABI for Verum functions. Native recursion uses the system stack. Deep recursion and large frames can exhaust it. Native programs have no step budget. Arithmetic traps report a code and operator byte range. Console I/O failures can depend on OS signal behavior.
 - The compiler embeds a Rust static archive and needs shared LLVM 20.1. A native build also needs `cc` and a writable output directory. The generated binary depends on the host OS libraries. Literal string equality relies on interning within a single LLVM module.
 - LLVM verification checks IR structure. Both execution paths share lowering and can share defects. The Z3 results concern the modeled conditions only. There is no independent proof checking or compiler correctness proof.
-- Lean, Lake and elan were unavailable on PATH. No Lean project exists.
+- The Lean proofs cover a finite mathematical heap and bounded closure algorithm. Rust worklist equivalence, allocator behavior and generated roots remain unproved.
 - Only macOS arm64 was exercised. Linux x86_64 and ARM64 setup remains untested. Windows is a future target.
 - Offline development requires the [local toolchain](docs/environment.md) and locked Cargo dependencies. The compiler is built locally and is not installed on PATH.
 - The GitHub workflow covers macOS. Run `./scripts/check.sh`, `./scripts/check-native.sh` and `./scripts/check-verification.sh` locally.
