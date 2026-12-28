@@ -62,3 +62,7 @@ Tokio scheduling, file workers and the scope ABI are trusted for asynchronous ex
 ### HTTP and text lifetimes
 
 Hyper, Tokio, header parsing, connection admission, body limits and application validation are outside the proof kernel. Transport jobs own buffers. Native text lifetime safety depends on value-only parameters, enclosing pools for string-bearing returns and services copying retained inputs. Tests measure behavior without establishing memory safety or protocol correctness.
+
+### Index evaluation
+
+The Rust parser, checked u32 evaluator, finite-literal checks, type equality and lowering are trusted. [The Lean model](../../proofs/indices/Indices.lean) proves that successful evaluation agrees with natural-number interpretation and yields a bounded result. Equal normal forms imply equal denotations. Valid indices remain within the denoted bound. This is independent of SMT and does not prove a correspondence with Rust.

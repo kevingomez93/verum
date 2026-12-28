@@ -75,6 +75,14 @@ struct Generator<'a> {
 
 pub fn generate(typed: &TypedProgram<'_>) -> Result<(mir::Program, Vec<Conditions>)> {
     let src = typed.resolved.program;
+    if typed
+        .expression_types
+        .values()
+        .chain(&typed.local_types)
+        .any(|t| matches!(t, Type::Fin(_) | Type::Equal(..)))
+    {
+        return Err(unsupported(src.span, "indexed proof terms in SMT scope"));
+    }
     for f in &src.functions {
         if f.value
             .body

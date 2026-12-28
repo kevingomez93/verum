@@ -1,4 +1,4 @@
-(* Verum v0.7.0. Terminals in quotes, { repetition }, [ optional ].
+(* Verum v0.8.0. Terminals in quotes, { repetition }, [ optional ].
    Identifier, integer, float, string, boolean and EOF come from the lexer.
    Whitespace and comments have already been removed. *)
 program      = { item | module | refinement }, EOF ;
@@ -14,7 +14,11 @@ parameter    = identifier, ":", type ;
 generics     = "<", names, ">" ;
 names        = identifier, { ",", identifier }, [ "," ] ;
 type         = path, [ type_args ] | "[", type, ";", decimal_length, "]" ;
-type_args    = "<", types, ">" ;
+type_args    = "<", argument, { ",", argument }, [ "," ], ">" ;
+argument     = type | nat_sum ;
+nat_sum      = nat_product, { "+", nat_product } ;
+nat_product  = nat_atom, { "*", nat_atom } ;
+nat_atom     = integer | "(", nat_sum, ")" ;
 types        = type, { ",", type }, [ "," ] ;
 decimal_length = integer ; (* decimal digits with optional separators *)
 struct       = "struct", identifier, [ generics ], "{", parameters, "}" ;

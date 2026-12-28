@@ -1,6 +1,6 @@
 # Verum language specification · initial draft
 
-**Status** — v0.7.0 implements Phases 0–13, including modular contracts, checked induction for loops and direct recursion, and proof-only statements. The [project brief](docs/PROJECT_BRIEF.txt) preserves the larger collection of examples. The [EBNF grammar](docs/language/grammar.ebnf) specifies the parser's accepted forms.
+**Status** — v0.8.0 implements Phases 0–14, including modular contracts, checked induction for loops and direct recursion, and proof-only statements. The [project brief](docs/PROJECT_BRIEF.txt) preserves the larger collection of examples. The [EBNF grammar](docs/language/grammar.ebnf) specifies the parser's accepted forms.
 
 ## Lexical rules · implemented
 
@@ -294,7 +294,7 @@ A goal is Proven only when Z3 reports unsatisfiability of the path assumptions a
 
 ## Later extensions and exclusions
 
-Planned extensions include traits, closures and resizable collections. Indexed vectors, `Fin<N>`, equality and explicit proofs come after normalization and termination rules are specified.
+Planned extensions include traits, closures and resizable collections. The initial indexed fragment is specified below.
 
 The initial design excludes implicit nulls, implicit unsafe pointer manipulation, undefined overflow, unrestricted reflection, implicit mutable globals and unchecked memory access. Isolate future FFI and unsafe operations behind documented boundaries. Open language decisions include managed value representation, aliasing and concurrency.
 
@@ -316,7 +316,7 @@ E0307 covers missing edges and managed allocation failure. The collector retains
 
 ## Standard library · v0.5.0
 
-A root `mod std;` loads a sibling std.vrm if present, then falls back on the [embedded module](stdlib/std.vrm) for missing files. All library collections have value semantics and eight slots. Fields remain public. Start with `std::vector<T>()`, `std::map<K,V>()` or `std::set<T>()`. Updates `push`, `put` and `insert` return a Result containing the new collection or the String error `capacity`. Replacement of a key works even in a full table. Use zero-based `get`, `lookup` and `contains`. Vector iterators use `iter`, `current` (Option) and `advance` (new iterator). Hashing uses the low 31 bits of FNV-1a over UTF-8 and linear probing. Keys use their string contents or decimal bit representation after extension to 64 bits and interpretation as i64. Boolean keys use 1 or 0. Other key specializations fail with E0251.
+A root `mod std;` loads a sibling std.vrm if present, then falls back on the [embedded module](stdlib/std.vrm) for missing files. All library collections have value semantics and eight slots. Fields remain public. Start with `std::vector<T>()`, `std::map<K,V>()` or `std::set<T>()`. Updates `push`, `put` and `insert` return a Result containing the new collection or the String error `capacity`. Replacement of a key works even in a full table. Use zero-based `get`, `lookup` and `contains`. Vector iterators use `iter`, `current` (Option) and `advance` (new iterator). Hashing uses the low 31 bits of FNV-1a over UTF-8 and linear probing. Keys use their string contents or decimal bit representation after extension to 64 bits and interpretation as i64. Boolean keys use 1 or 0. Other key specializations fail with E0253.
 
 String primitives include `concat`, `byte_len`, `char_count` (Unicode scalars) and `int_string` (i64). Use `json_quote` to serialize a String and `json_encode` to parse and reserialize JSON text. `json_field` returns encoded JSON for a named field. `json_number` and `json_text` require a JSON i64 and string respectively. The Result wrappers are `std::field`, `std::decode_int` and `std::decode_string`. The JSON parser uses serde_json Value semantics, including last duplicate field wins and finite binary64 conversion for floating numbers. Validate schema and ranges separately.
 
@@ -324,7 +324,7 @@ String primitives include `concat`, `byte_len`, `char_count` (Unicode scalars) a
 
 ## Async functions and scoped operations
 
-An `async fn` can be the entry point. Other calls to async functions require `await f(args)` inside an async function. The result has the declared return type. Arguments evaluate before entry. Each invocation has a fresh local String and a separate set of jobs and channels. Returning cancels and drains remaining jobs. E0252 rejects incorrect await placement and asynchronous primitives in synchronous functions. Async verification is unsupported.
+An `async fn` can be the entry point. Other calls to async functions require `await f(args)` inside an async function. The result has the declared return type. Arguments evaluate before entry. Each invocation has a fresh local String and a separate set of jobs and channels. Returning cancels and drains remaining jobs. E0254 rejects incorrect await placement and asynchronous primitives in synchronous functions. Async verification is unsupported.
 
 `async_after(ms)`, `async_read(path)` and `async_send(text, channel)` schedule jobs and return positive i64 handles. Timers accept 0 through 86400000 milliseconds. `await async_join(id)` consumes a handle and returns a String containing the timer's captured local value, UTF-8 file contents or an empty send acknowledgement. `async_cancel(id)` consumes an existing job and requests cancellation, including completed jobs that have yet to be joined. It cannot undo effects. A handle from a different invocation or a consumed handle fails. Use `last_ok()` or `last_error()` immediately.
 
@@ -335,3 +335,15 @@ An `async fn` can be the entry point. Other calls to async functions require `aw
 `http_listen(address)` binds a TCP address and returns the actual bound address. A thread owns one server. `http_next()` waits for a request and returns true on success. Only one request is active in Verum. `http_route(method, pattern)` matches exact methods and slash-delimited paths with nonempty `:name` segments. Every route test replaces captures. `http_param(name)`, `http_query(key)`, `http_header(name)` and `http_body()` return strings. Path and query values retain percent escapes. Query lookup selects the first matching key=value pair. Missing values report a standard error.
 
 Call ordinary Verum functions for middleware. `http_set_header(name,value)` sets a response header and rejects framing headers. `http_respond(text,status)` accepts status 200 through 599 and completes the request. Call `http_stop()` after responding to close admission and drain the transport. Check `last_ok()` immediately for failures. The example uses JSON parsing plus runtime age checks. These checks have no proof annotation.
+
+## Closed natural indices
+
+There are two separate sorts. Ordinary types classify values. Natural index expressions classify sizes, bounds and equalities. Neither sort is itself a value or a member of itself. There is no universe polymorphism, subtyping or conversion from runtime data to type indices.
+
+Index syntax admits nonnegative integer literals, parentheses, addition and multiplication. Multiplication binds tighter. Structural recursion evaluates subexpressions to u32 with checked arithmetic. Invalid inputs and overflowing intermediate results give E0260. Names, general functions, recursion and effects are excluded. Two closed indices are definitionally equal exactly when both normalize successfully to the same number.
+
+* `Vector<T,N>` denotes `[T;N]`. `Matrix<T,R,C>` denotes R rows of C elements. Existing value layout limits apply. A user-defined or imported type with the same name takes precedence, including the separate `std::Vector<T>`.
+* `Fin<N>` contains literals k with 0 ≤ k < N. There is no inhabitant literal for Fin<0>. The expected type checks the literal at initialization, assignment, argument or return sites. A finite index used on an array must have exactly its length as bound (E0261). It cannot participate in arithmetic. Ordinary i32 indices retain their dynamic checks.
+* `Eq<A,B>` is an equality witness type over closed indices. The nullary `refl()` introduction checks against the expected equality and requires identical normal forms (E0262). Witnesses can be passed explicitly. They have no eliminator that changes types or imports runtime facts into the logic.
+
+The checker synthesizes types for names, applications and unannotated literals. It propagates expected types into arguments, returns, annotated bindings and array elements. No symbolic index solving takes place. The explicit witness constructor lowers to Unit. LLVM uses an inert i1 placeholder in argument positions. The verifier rejects Fin and Eq expressions in SMT programs.

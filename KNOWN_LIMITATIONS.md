@@ -41,3 +41,7 @@ Only built-in jobs can run concurrently. User-defined async calls are immediatel
 ## HTTP
 
 HTTP/1 closes each connection. There is no TLS, authentication, persistence or streaming API. The 64 connection slots, 64 KiB body cap and five-second connection timeout bound transport operations when Tokio is polled. Blocking Verum code can stall all clients. Shutdown drains submitted responses and rejects queued work. Request and response text is UTF-8. The example's shutdown route is for local testing. Native strings created within a long-running frame may remain until that frame exits.
+
+## Closed indices
+
+No symbolic Nat parameters, value-dependent functions over runtime arguments, general type-level evaluation or unrestricted equality rewriting. Vectors and matrices use fixed inline layouts. Equality witnesses occupy a Unit placeholder until optimization. The Lean model covers the abstract evaluator and excludes compiler implementation details.

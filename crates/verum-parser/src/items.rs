@@ -133,8 +133,60 @@ impl Parser<'_> {
         }
     }
 
+    // Index nodes reuse type-argument spans. Operator names cannot be identifiers.
+    fn natural(&mut self, depth: usize, min: u8) -> Result<Ty> {
+        self.check_depth(depth)?;
+        let start = self.pos;
+        let mut lhs = if self.take(K::LeftParen) {
+            let n = self.natural(depth + 1, 0)?;
+            self.expect(K::RightParen, "expected ')'", "close the index")?;
+            n
+        } else {
+            let value = self.spelling();
+            self.expect(
+                K::Integer,
+                "expected a natural index",
+                "use a nonnegative integer",
+            )?;
+            Ty {
+                value,
+                span: self.node(start, ()).span,
+                args: vec![],
+                length: None,
+            }
+        };
+        let mut height = depth;
+        loop {
+            let power = match self.kind() {
+                K::Star => 2,
+                K::Plus => 1,
+                _ => break,
+            };
+            if power < min {
+                break;
+            }
+            height += 1;
+            self.check_depth(height)?;
+            let value = self.spelling();
+            self.pos += 1;
+            let rhs = self.natural(height, power + 1)?;
+            lhs = Ty {
+                value,
+                span: self.node(start, ()).span,
+                args: vec![lhs, rhs],
+                length: None,
+            };
+        }
+        Ok(lhs)
+    }
     pub(super) fn types(&mut self, depth: usize) -> Result<Vec<Ty>> {
-        self.angle_list(|p| p.ty(depth + 1))
+        self.angle_list(|p| {
+            if matches!(p.kind(), K::Integer | K::LeftParen) {
+                p.natural(depth + 1, 0)
+            } else {
+                p.ty(depth + 1)
+            }
+        })
     }
 
     pub(super) fn ty(&mut self, depth: usize) -> Result<Ty> {

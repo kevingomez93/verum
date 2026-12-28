@@ -4,7 +4,7 @@
 
 Verum is a proof-oriented language project for reliable services and native applications. The design combines static types, checked arithmetic and optional contracts with ahead-of-time compilation and automatic memory management.
 
-**Verum v0.7.0 serves HTTP/1 requests with Hyper and Verum handlers.** Use `verum build` for a host binary, `verum emit-llvm` for verified LLVM IR and `verum run` for the reference interpreter. You can also inspect tokens, abstract syntax trees (ASTs) and the typed middle intermediate representation (MIR).
+**Verum v0.8.0 checks indexed vectors, finite indices and explicit equality witnesses.** Use `verum build` for a host binary, `verum emit-llvm` for verified LLVM IR and `verum run` for the reference interpreter. You can also inspect tokens, abstract syntax trees (ASTs) and the typed middle intermediate representation (MIR).
 
 ## Build and run
 
@@ -20,7 +20,7 @@ cargo build --workspace --locked
 ./target/debug/verum check examples/fibonacci/main.vrm
 ```
 
-The version command prints `verum 0.7.0`. Successful commands write to stdout and return 0. Use `-V` or `-h` for short forms. Running without arguments prints help on stderr and exits 2. Unsupported commands and flags also exit 2.
+The version command prints `verum 0.8.0`. Successful commands write to stdout and return 0. Use `-V` or `-h` for short forms. Running without arguments prints help on stderr and exits 2. Unsupported commands and flags also exit 2.
 
 ## Verify a program
 
@@ -225,3 +225,7 @@ curl -X POST "http://$ADDR/shutdown"
 ```
 
 Run `./scripts/check-http.py` for a self-contained check of all routes and profiles. The [example](examples/http/main.vrm) includes a local shutdown route with no authentication. Keep it on loopback.
+
+## Indexed data
+
+Run `./target/debug/verum run examples/indexed/main.vrm` to see `42 b`. The [example](examples/indexed/main.vrm) uses a generic function over three-element vectors, a finite row index and an explicit proof of `Eq<2 + 1, 3>`. [The type rules](LANGUAGE_SPEC.md#closed-natural-indices) explain the distinction from the eight-slot standard library collection.

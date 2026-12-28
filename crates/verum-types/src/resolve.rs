@@ -398,7 +398,7 @@ impl<'a> Resolver<'a, '_> {
                                 Callee::Println => (false, false),
                             };
                             if must_wait != *awaited || requires_scope && !self.asynchronous {
-                                self.errors.push(error(expr.span,"E0252","invalid asynchronous call","use await for async functions, async_join and async_receive inside async fn"));
+                                self.errors.push(error(expr.span,"E0254","invalid asynchronous call","use await for async functions, async_join and async_receive inside async fn"));
                             }
                             self.hir.calls.insert(expr.span, id);
                             let expected = match id {

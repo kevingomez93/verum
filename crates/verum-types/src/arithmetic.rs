@@ -186,6 +186,19 @@ impl Constants<'_, '_> {
                 .values
                 .get(&self.typed.resolved.names[&expr.span])
                 .copied(),
+            Expression::Integer(raw) if matches!(ty, Type::Fin(_)) => {
+                let Type::Fin(limit) = ty else { unreachable!() };
+                let value = magnitude(raw).filter(|v| *v < i128::from(limit));
+                if value.is_none() {
+                    self.errors.push(error(
+                        expr.span,
+                        "E0261",
+                        format!("literal outside Fin<{limit}>"),
+                        "use a nonnegative value strictly below the bound",
+                    ));
+                }
+                value
+            }
             Expression::Integer(raw) => self.checked(ty, expr.span, magnitude(raw), true),
             Expression::Float(raw) => {
                 let digits = raw.replace('_', "");

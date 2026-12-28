@@ -406,6 +406,9 @@ impl Builder<'_> {
                 let rhs = self.expr(right);
                 (Operation::Binary(op.value, lhs, rhs), op.span)
             }
+            Call { .. } if matches!(self.typed.resolved.calls[&expr.span],Callee::Builtin(op) if Callee::builtin_name(op)=="refl") => {
+                (Operation::Constant(Value::Unit), expr.span)
+            }
             Call { args, .. } => {
                 let target = match self.typed.resolved.calls[&expr.span] {
                     c @ (Callee::Builtin(_) | Callee::Println) => c,

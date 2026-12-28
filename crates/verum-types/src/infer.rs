@@ -40,9 +40,17 @@ pub(super) fn infer<'a>(
             Rule::Integer => ty.bounds().is_some(),
             Rule::Printable => !matches!(
                 ty,
-                Type::Unit | Type::Gc | Type::Aggregate(_) | Type::Param(_)
+                Type::Unit
+                    | Type::Gc
+                    | Type::Aggregate(_)
+                    | Type::Param(_)
+                    | Type::Equal(..)
+                    | Type::Fin(_)
             ),
-            Rule::Comparable => !matches!(ty, Type::Gc | Type::Aggregate(_) | Type::Param(_)),
+            Rule::Comparable => !matches!(
+                ty,
+                Type::Gc | Type::Aggregate(_) | Type::Param(_) | Type::Equal(..) | Type::Fin(_)
+            ),
         };
         if !valid {
             let (code, message, help) = match rule {
@@ -231,6 +239,7 @@ impl Context<'_, '_> {
     fn expr_as(&mut self, expr: &Expr, want: Option<Type>) -> Term {
         use Expression::*;
         let term = match &expr.value {
+            Integer(_) if matches!(want, Some(Type::Fin(_))) => Known(want.unwrap()),
             Integer(_) => self.solver.literal(false),
             Float(_) => self.solver.literal(true),
             Boolean(_) => Known(Type::Bool),
@@ -253,6 +262,22 @@ impl Context<'_, '_> {
             Match(x, arms) => self.matching(expr, x, arms, want),
             Group(inner) => self.expr_as(inner, want),
             Call { args, .. } => match self.hir.calls[&expr.span] {
+                Callee::Builtin(op) if Callee::builtin_name(op) == "refl" => {
+                    if let Some(t @ Type::Equal(a, b)) = want
+                        && a == b
+                        && !self.hir.explicit.contains_key(&expr.span)
+                    {
+                        Known(t)
+                    } else {
+                        self.errors.push(error(
+                            expr.span,
+                            "E0262",
+                            "reflexivity needs matching indices",
+                            "provide a contextual Eq<N, N> type and no type arguments",
+                        ));
+                        Known(Type::Unit)
+                    }
+                }
                 Callee::Builtin(op) => {
                     let (_, params, result) = crate::BUILTINS[op];
                     let pairs = args.iter().zip(params.iter().copied()).collect();

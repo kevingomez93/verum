@@ -39,11 +39,11 @@ fn llvm(t: Type) -> String {
     match t {
         I8 | U8 => "i8",
         I16 | U16 => "i16",
-        I32 | U32 => "i32",
+        Fin(_) | I32 | U32 => "i32",
         Gc | I64 | U64 => "i64",
         F32 => "float",
         F64 => "double",
-        Bool | Unit => "i1",
+        Equal(..) | Bool | Unit => "i1",
         String => "{ ptr, i64 }",
         Aggregate(id) => return format!("%A{id}"),
         Param(_) => unreachable!("all generic parameters specialized"),

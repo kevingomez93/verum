@@ -564,7 +564,7 @@ fn reject_unchecked_json_and_invalid_keys() {
         ),
         (
             "mod std; fn main(){let m=std::set<f64>();println(std::contains(m,1.0));}",
-            "E0251",
+            "E0253",
         ),
     ] {
         let out = Case::new(text).cli(&["check", "main.vrm"]);
@@ -663,7 +663,7 @@ fn async_context_is_checked() {
     ] {
         let out = Case::new(text).cli(&["check", "main.vrm"]);
         assert!(
-            !out.status.success() && String::from_utf8_lossy(&out.stderr).contains("E0252"),
+            !out.status.success() && String::from_utf8_lossy(&out.stderr).contains("E0254"),
             "{out:?}"
         );
     }
@@ -681,4 +681,52 @@ fn text_returned_in_aggregates_survives_nested_pool_cleanup() {
         }"#,
     )
     .compare(Some(b"true hi! true\n"), None);
+}
+
+#[test]
+fn indexed_vectors_matrices_and_explicit_proofs() {
+    let case = Case::new(include_str!("../../../examples/indexed/main.vrm"));
+    case.compare(Some(b"42 b\n"), None);
+    let mir = case.cli(&["mir", "main.vrm"]);
+    assert!(mir.status.success());
+    assert!(!String::from_utf8_lossy(&mir.stdout).contains("call refl"));
+}
+
+#[test]
+fn indices_are_checked_before_execution() {
+    for (body, code) in [
+        ("let n:Fin<0>=0;", "E0261"),
+        ("let n:Fin<3>=3;", "E0261"),
+        ("let n:Fin<3>=-1;", "E0210"),
+        ("let n:Fin<2>=1; println([1,2,3][n]);", "E0261"),
+        ("let n:Fin<3>=1;let k:Fin<4>=n;", "E0210"),
+        ("let mut n:Fin<3>=1; n+=1;", "E0211"),
+        ("let p:Eq<2+2,5>=refl();", "E0262"),
+        ("let p=refl();", "E0262"),
+        ("let p:Eq<4294967295+1,0>=refl();", "E0260"),
+        ("let k=1; let p:Fin<k>=0;", "E0260"),
+        ("let v:Vector<i32,1+2*3>=[1,2,3];", "E0210"),
+        ("let v:Matrix<i32,2,1>=[[1,2]];", "E0210"),
+    ] {
+        let case = Case::new(&format!("fn main(){{{body}}}"));
+        let out = case.cli(&["check", "main.vrm"]);
+        assert!(
+            !out.status.success() && String::from_utf8_lossy(&out.stderr).contains(code),
+            "{body}: {out:?}"
+        );
+    }
+}
+#[test]
+fn normalized_indices_survive_value_updates() {
+    Case::new(
+        r#"fn main(){
+        let mut v:Vector<i32,(1+2)*2>=[1,2,3,4,5,6];
+        let i:Fin<2*3>=5;
+        let p:Eq<1+2*3,7>=refl();
+        let q:Eq<7,7>=p;
+        v[i]=42;
+        println(v[i]);
+    }"#,
+    )
+    .compare(Some(b"42\n"), None);
 }

@@ -1,0 +1,14 @@
+fn select<T>(v: Vector<T, 1 + 2>, i: Fin<3>) -> T {
+    return v[i];
+}
+
+fn append<T>(a: Vector<T, 2>, b: Vector<T, 1>, witness: Eq<2 + 1, 3>) -> Vector<T, 3> {
+    return [a[0], a[1], b[0]];
+}
+
+fn main() {
+    let values = append([7, 9], [42], refl());
+    let i: Fin<1 + 1> = 1;
+    let m: Matrix<i32, 2, (1 + 2) * 1> = [[1, 2, 3], values];
+    println(select(m[i], 2), select(["a", "b", "c"], 1));
+}

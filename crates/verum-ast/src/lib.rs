@@ -48,6 +48,9 @@ pub struct Ty {
 
 impl std::fmt::Display for Ty {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        if matches!(self.value.as_str(), "+" | "*") && self.args.len() == 2 {
+            return write!(f, "({} {} {})", self.args[0], self.value, self.args[1]);
+        }
         if let Some(n) = self.length {
             return write!(f, "[{}; {n}]", self.args[0]);
         }

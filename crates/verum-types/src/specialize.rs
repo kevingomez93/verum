@@ -70,7 +70,7 @@ pub(super) fn expand(
                 if k.bounds().is_none() && !matches!(k, Type::String | Type::Bool) {
                     return Err(error(
                         span,
-                        "E0251",
+                        "E0253",
                         "unsupported hash key",
                         "use an integer, bool or String",
                     ));

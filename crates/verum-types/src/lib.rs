@@ -34,6 +34,8 @@ pub enum Type {
     String,
     Gc,
     Unit,
+    Fin(u32),
+    Equal(u32, u32),
     Param(usize),
     Aggregate(usize),
 }
@@ -70,6 +72,8 @@ impl Type {
 impl fmt::Display for Type {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
+            Self::Fin(n) => write!(f, "Fin<{n}>"),
+            Self::Equal(a, b) => write!(f, "Eq<{a}, {b}>"),
             Self::Param(i) => write!(f, "T{i}"),
             Self::Aggregate(i) => write!(f, "A{i}"),
             Self::Gc | Self::String | Self::Unit => write!(f, "{self:?}"),
@@ -132,6 +136,7 @@ pub const BUILTINS: &[(&str, &[Type], Type)] = &[
     ("http_set_header", &[Type::String, Type::String], Type::Bool),
     ("http_respond", &[Type::String, Type::I64], Type::Bool),
     ("http_stop", &[], Type::Bool),
+    ("refl", &[], Type::Unit),
     ("last_ok", &[], Type::Bool),
     ("last_error", &[], Type::String),
 ];

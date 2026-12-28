@@ -83,6 +83,28 @@ pub(super) fn validate_names<'a>(
     }
 }
 
+// Total, structurally recursive evaluation. No names, calls or negative values.
+fn natural(t: &Ty) -> Result<u32, Diagnostic> {
+    let value = match (t.value.as_str(), t.args.as_slice()) {
+        ("+", [x, y]) => natural(x)?.checked_add(natural(y)?),
+        ("*", [x, y]) => natural(x)?.checked_mul(natural(y)?),
+        (_, [])
+            if t.length.is_none() && t.value.as_bytes().first().is_some_and(u8::is_ascii_digit) =>
+        {
+            crate::magnitude(&t.value).and_then(|n| n.try_into().ok())
+        }
+        _ => None,
+    };
+    value.ok_or_else(|| {
+        error(
+            t.span,
+            "E0260",
+            "invalid or overflowing natural index",
+            "use closed u32 sums and products",
+        )
+    })
+}
+
 impl Catalog {
     pub fn new(p: &Program, errors: &mut Vec<Diagnostic>) -> Self {
         let mut c = Self::default();
@@ -205,6 +227,22 @@ impl Catalog {
     }
 
     pub fn annotation(&mut self, t: &Ty, module: &str, vars: &[Name]) -> Result<Type, Diagnostic> {
+        if !self.definitions.contains_key(&self.path(module, &t.value)) {
+            match (t.value.as_str(), t.args.as_slice()) {
+                ("Fin", [n]) => return Ok(Type::Fin(natural(n)?)),
+                ("Eq", [x, y]) => return Ok(Type::Equal(natural(x)?, natural(y)?)),
+                ("Vector", [elem, n]) => {
+                    let ty = self.annotation(elem, module, vars)?;
+                    return self.array(ty, natural(n)? as usize, t.span);
+                }
+                ("Matrix", [elem, r, c]) => {
+                    let ty = self.annotation(elem, module, vars)?;
+                    let row = self.array(ty, natural(c)? as usize, t.span)?;
+                    return self.array(row, natural(r)? as usize, t.span);
+                }
+                _ => {}
+            }
+        }
         let args = t
             .args
             .iter()

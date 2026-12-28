@@ -135,3 +135,17 @@ fn module_imports_do_not_leak_across_scopes() {
     reject("mod a{} mod a{}", "E0201");
     assert!(inspect("mod a {fn f(){}} mod b{use a::f;fn g(){f();}} fn main(){b::g();}").is_empty());
 }
+
+#[test]
+fn check_finite_inhabitants_and_normal_forms() {
+    reject("fn f(){let i:Fin<_2>=1;}", "E0260");
+    reject("fn f(){let p:Eq<65536*65536,0>=refl();}", "E0260");
+    for n in 0..=12 {
+        for k in 0..=12 {
+            let src = format!("fn f(){{let i:Fin<{n}>= {k};}}");
+            assert_eq!(inspect(&src).is_empty(), k < n, "{src}");
+            let proof = format!("fn f(){{let p:Eq<({n}+{k})*2,{n}*2+{k}*2>=refl();}}");
+            assert!(inspect(&proof).is_empty(), "{proof}");
+        }
+    }
+}

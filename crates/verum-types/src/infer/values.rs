@@ -217,7 +217,18 @@ impl Context<'_, '_> {
 
     pub(super) fn index(&mut self, base: &Expr, index: &Expr) -> Term {
         let t = self.concrete(base);
-        self.expect(index, Known(Type::I32));
+        let i = self.expr_as(index, Some(Type::I32));
+        if let Known(Type::Fin(n)) = i {
+            if !matches!(t, Type::Aggregate(_)) || self.catalog.get(t).length != Some(n as usize) {
+                self.issue(
+                    index.span,
+                    "E0261",
+                    "Fin bound must equal the vector length",
+                );
+            }
+        } else {
+            self.constrain(Known(Type::I32), i, index.span);
+        }
         if matches!(t, Type::Aggregate(_)) && self.catalog.get(t).length.is_some() {
             return Known(self.catalog.get(t).args[0]);
         }
