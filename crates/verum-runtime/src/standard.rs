@@ -9,7 +9,20 @@ use std::{
 };
 thread_local! {
     static ERROR:RefCell<String>=const {RefCell::new(String::new())};
-    static TEXT:RefCell<HashSet<Box<str>>>=RefCell::new(HashSet::new());
+    static TEXT:RefCell<Vec<HashSet<Box<str>>>>=RefCell::new(vec![HashSet::new()]);
+}
+
+// A scope can be closed only if the Verum result cannot contain text.
+// Runtime services own copies of any data they retain beyond a call.
+#[unsafe(no_mangle)]
+pub extern "C" fn vr1_text_enter() {
+    TEXT.with_borrow_mut(|stack| stack.push(HashSet::new()))
+}
+#[unsafe(no_mangle)]
+pub extern "C" fn vr1_text_leave() {
+    TEXT.with_borrow_mut(|stack| {
+        stack.pop();
+    })
 }
 
 #[derive(Debug, PartialEq)]
@@ -23,6 +36,9 @@ fn parse(s: &str) -> Result<Value, String> {
 }
 fn perform(name: &str, a: &str, b: &str, n: i64) -> Result<Output, String> {
     use Output::*;
+    if name.starts_with("http_") {
+        return crate::http::apply(name, a, b, n);
+    }
     if name.starts_with("async_") {
         return crate::tasks::apply(name, a, n);
     }
@@ -73,7 +89,8 @@ pub fn apply(name: &str, a: &str, b: &str, n: i64) -> Output {
     let result = perform(name, a, b, n);
     ERROR.with_borrow_mut(|e| *e = result.as_ref().err().cloned().unwrap_or_default());
     result.unwrap_or_else(|_| match name {
-        "async_after" | "async_read" | "async_channel" | "async_send" | "async_set"
+        "http_next" | "http_stop" | "http_route" | "http_respond" | "http_set_header"
+        | "async_after" | "async_read" | "async_channel" | "async_send" | "async_set"
         | "async_cancel" | "file_write" | "json_number" | "unix_seconds" | "integer_sqrt"
         | "log_info" => Output::Number(0),
         _ => Output::Text(String::new()),
@@ -114,7 +131,8 @@ pub unsafe extern "C" fn vr1_std(
             ptr: std::ptr::null(),
             value,
         },
-        Output::Text(s) => TEXT.with_borrow_mut(|pool| {
+        Output::Text(s) => TEXT.with_borrow_mut(|stack| {
+            let pool = stack.last_mut().unwrap();
             if let Some(old) = pool.get(s.as_str()) {
                 return Pair {
                     ptr: old.as_ptr(),

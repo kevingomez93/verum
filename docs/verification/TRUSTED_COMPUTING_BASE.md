@@ -58,3 +58,7 @@ The compiler trusts the UTF-8 slice ABI, native text lifetimes, primitive signat
 ### Async runtime
 
 Tokio scheduling, file workers and the scope ABI are trusted for asynchronous execution. The verifier rejects async units. A parked Verum call retains ordinary frames and roots. Tokio futures contain owned scalar or text data and cannot trace, allocate or mutate managed cells. The abstract collector model has unchanged assumptions and proves no scheduling or cancellation property.
+
+### HTTP and text lifetimes
+
+Hyper, Tokio, header parsing, connection admission, body limits and application validation are outside the proof kernel. Transport jobs own buffers. Native text lifetime safety depends on value-only parameters, enclosing pools for string-bearing returns and services copying retained inputs. Tests measure behavior without establishing memory safety or protocol correctness.

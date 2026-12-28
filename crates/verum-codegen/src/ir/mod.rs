@@ -14,6 +14,8 @@ use verum_mir::{Function, Program, Slot, Terminator, Type};
 const ABI: &str = r#"
 declare { ptr, i64 } @vr1_std(ptr,i64,ptr,i64,ptr,i64,i64)
 declare i32 @vr1_equal(ptr,i64,ptr,i64)
+declare void @vr1_text_enter()
+declare void @vr1_text_leave()
 declare void @vr1_async_enter()
 declare void @vr1_async_leave()
 declare i64 @vr1_gc_enter(i64)
@@ -142,6 +144,15 @@ impl Emitter {
         if f.asynchronous {
             self.body.push_str("  call void @vr1_async_enter()\n");
         }
+        // Returning text or an aggregate can transfer an inner string pointer.
+        // Such calls allocate directly into the surrounding pool (ADR 0015).
+        let text_scope = !matches!(f.result, Type::String | Type::Aggregate(_))
+            && f.locals
+                .iter()
+                .any(|l| matches!(l.ty, Type::String | Type::Aggregate(_)));
+        if text_scope {
+            self.body.push_str("  call void @vr1_text_enter()\n");
+        }
         let managed = f.locals.iter().any(|l| l.ty == Type::Gc);
         if managed {
             writeln!(
@@ -199,6 +210,9 @@ impl Emitter {
                 Terminator::Return(slot) => {
                     if f.asynchronous {
                         self.body.push_str("  call void @vr1_async_leave()\n");
+                    }
+                    if text_scope {
+                        self.body.push_str("  call void @vr1_text_leave()\n");
                     }
                     let value = slot.map_or_else(|| "0".into(), |s| self.load(f, s));
                     if managed {

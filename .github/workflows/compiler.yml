@@ -27,4 +27,5 @@ jobs:
         run: |
           ./scripts/check.sh
           ./scripts/check-native.sh
+          ./scripts/check-http.py
           ./scripts/check-verification.sh

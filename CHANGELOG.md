@@ -1,5 +1,9 @@
 # Changelog
 
+## v0.7.0 · 2026-12-28 · Phase 13
+
+Verum serves HTTP/1 requests with Hyper and Verum handlers. [Report](docs/phases/phase-13.md)
+
 ## v0.6.0 · 2026-12-28 · Phase 12
 
 Verum supports direct async calls and scoped Tokio tasks. [Report](docs/phases/phase-12.md)

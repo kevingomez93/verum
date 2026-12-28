@@ -1,6 +1,6 @@
 # Verum language specification · initial draft
 
-**Status** — v0.6.0 implements Phases 0–12, including modular contracts, checked induction for loops and direct recursion, and proof-only statements. The [project brief](docs/PROJECT_BRIEF.txt) preserves the larger collection of examples. The [EBNF grammar](docs/language/grammar.ebnf) specifies the parser's accepted forms.
+**Status** — v0.7.0 implements Phases 0–13, including modular contracts, checked induction for loops and direct recursion, and proof-only statements. The [project brief](docs/PROJECT_BRIEF.txt) preserves the larger collection of examples. The [EBNF grammar](docs/language/grammar.ebnf) specifies the parser's accepted forms.
 
 ## Lexical rules · implemented
 
@@ -329,3 +329,9 @@ An `async fn` can be the entry point. Other calls to async functions require `aw
 `async_after(ms)`, `async_read(path)` and `async_send(text, channel)` schedule jobs and return positive i64 handles. Timers accept 0 through 86400000 milliseconds. `await async_join(id)` consumes a handle and returns a String containing the timer's captured local value, UTF-8 file contents or an empty send acknowledgement. `async_cancel(id)` consumes an existing job and requests cancellation, including completed jobs that have yet to be joined. It cannot undo effects. A handle from a different invocation or a consumed handle fails. Use `last_ok()` or `last_error()` immediately.
 
 `async_channel()` returns a handle to a FIFO for 32 strings. A send fails if the channel is full when the job executes. `await async_receive(channel)` waits up to five seconds. `async_get()` and `async_set(text)` access the current invocation's local value. Jobs progress when an await drives the executor. User-defined functions are awaited directly. There is no detached user task or parallel Verum code.
+
+## HTTP/1 request loop
+
+`http_listen(address)` binds a TCP address and returns the actual bound address. A thread owns one server. `http_next()` waits for a request and returns true on success. Only one request is active in Verum. `http_route(method, pattern)` matches exact methods and slash-delimited paths with nonempty `:name` segments. Every route test replaces captures. `http_param(name)`, `http_query(key)`, `http_header(name)` and `http_body()` return strings. Path and query values retain percent escapes. Query lookup selects the first matching key=value pair. Missing values report a standard error.
+
+Call ordinary Verum functions for middleware. `http_set_header(name,value)` sets a response header and rejects framing headers. `http_respond(text,status)` accepts status 200 through 599 and completes the request. Call `http_stop()` after responding to close admission and drain the transport. Check `last_ok()` immediately for failures. The example uses JSON parsing plus runtime age checks. These checks have no proof annotation.

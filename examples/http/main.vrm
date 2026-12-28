@@ -1,0 +1,55 @@
+fn middleware() {
+    http_set_header("content-type", "application/json");
+    http_set_header("x-service", "verum");
+}
+
+fn user(status: i64) {
+    let raw = http_body();
+    let field = json_field(raw, "age");
+    if !last_ok() {
+        http_respond("{\"error\":\"invalid JSON or missing age\"}", 400);
+        return;
+    }
+    let age = json_number(field);
+    if !last_ok() || age < 0 || age > 120 {
+        http_respond("{\"error\":\"invalid age\"}", 422);
+        return;
+    }
+    http_respond(concat("{\"age\":", concat(int_string(age), "}")), status);
+}
+
+fn handle() -> bool {
+    middleware();
+    if http_route("GET", "/health") {
+        http_respond("{\"ok\":true}", 200);
+    } else if http_route("GET", "/users/:id") {
+        let id = json_quote(http_param("id"));
+        let view = json_quote(http_query("view"));
+        let client = json_quote(http_header("x-client"));
+        let fields = concat(concat("{\"id\":", id), concat(",\"view\":", view));
+        http_respond(concat(fields, concat(",\"client\":", concat(client, "}"))), 200);
+    } else if http_route("POST", "/users") {
+        user(201);
+    } else if http_route("PUT", "/users/:id") || http_route("PATCH", "/users/:id") {
+        user(200);
+    } else if http_route("DELETE", "/users/:id") {
+        http_respond("{\"deleted\":true}", 200);
+    } else if http_route("POST", "/shutdown") {
+        http_respond("{\"stopping\":true}", 200);
+        return false;
+    } else {
+        http_respond("{\"error\":\"not found\"}", 404);
+    }
+    return true;
+}
+
+fn main() {
+    let address = http_listen("127.0.0.1:0");
+    if !last_ok() { println(last_error()); return; }
+    println(address);
+    let mut running = true;
+    while running && http_next() {
+        running = handle();
+    }
+    http_stop();
+}

@@ -23,7 +23,7 @@
 - Strings are single-line. Numeric suffixes, raw strings and character literals are unsupported. Identifiers compare by exact spelling without normalization.
 - Token, AST and MIR dumps are intended for debugging. Their text formats may evolve. Whitespace and comments remain available in source gaps and have no tokens.
 - Native targets are host-only. There is no cross-compilation, debug symbol generation or external library ABI for Verum functions. Native recursion uses the system stack. Deep recursion and large frames can exhaust it. Native programs have no step budget. Arithmetic traps report a code and operator byte range. Console I/O failures can depend on OS signal behavior.
-- The compiler embeds a Rust static archive and needs shared LLVM 20.1. A native build also needs `cc` and a writable output directory. The generated binary depends on the host OS libraries. Dynamic native string storage grows with distinct strings until exit.
+- The compiler embeds a Rust static archive and needs shared LLVM 20.1. A native build also needs `cc` and a writable output directory. The generated binary depends on the host OS libraries. Dynamic native strings live through the enclosing text region. Loops within a single region can retain distinct values.
 - LLVM verification checks IR structure. Both execution paths share lowering and can share defects. The Z3 results concern the modeled conditions only. There is no independent proof checking or compiler correctness proof.
 - The Lean proofs cover a finite mathematical heap and bounded closure algorithm. Rust worklist equivalence, allocator behavior and generated roots remain unproved.
 - Only macOS arm64 was exercised. Linux x86_64 and ARM64 setup remains untested. Windows is a future target.
@@ -37,3 +37,7 @@ Collections are fixed-capacity values with public fields and no deletion or resi
 ## Asynchronous execution
 
 Only built-in jobs can run concurrently. User-defined async calls are immediately awaited. Integer handles are scope-checked at runtime and provide no isolation from other code in that scope. Cancellation cannot interrupt an already started OS file read. Tokio may use a blocking worker for filesystem operations. The executor, all Verum code and the collector remain on one thread. No async correctness proof is available.
+
+## HTTP
+
+HTTP/1 closes each connection. There is no TLS, authentication, persistence or streaming API. The 64 connection slots, 64 KiB body cap and five-second connection timeout bound transport operations when Tokio is polled. Blocking Verum code can stall all clients. Shutdown drains submitted responses and rejects queued work. Request and response text is UTF-8. The example's shutdown route is for local testing. Native strings created within a long-running frame may remain until that frame exits.

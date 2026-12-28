@@ -668,3 +668,17 @@ fn async_context_is_checked() {
         );
     }
 }
+
+#[test]
+fn text_returned_in_aggregates_survives_nested_pool_cleanup() {
+    Case::new(
+        r#"struct Message { content: String }
+        fn make(s:String)->Message{return Message{content:concat(s,"!")};}
+        fn nested(s:String)->bool{return concat(s,"?")=="hi!?";}
+        fn main(){
+            let m=make("hi");
+            println(nested(m.content), m.content, m.content=="hi!");
+        }"#,
+    )
+    .compare(Some(b"true hi! true\n"), None);
+}
