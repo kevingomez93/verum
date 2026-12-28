@@ -64,7 +64,11 @@ impl Emitter {
                 let ret = llvm(f.locals[inst.destination.0].ty);
                 self.value(format!("call {ret} @v{id}({})", params.join(", ")))
             }
-            Operation::Call(Callee::Managed(op), args) => {
+            Operation::Call(Callee::Builtin(op), args) => {
+                let name = Callee::builtin_name(*op);
+                if !name.starts_with("gc_") {
+                    return self.standard(f, name, args, f.locals[inst.destination.0].ty);
+                }
                 let mut values = ["0".to_owned(), "0".to_owned()];
                 for (v, &s) in values.iter_mut().zip(args) {
                     *v = self.load(f, s);
@@ -89,6 +93,47 @@ impl Emitter {
                 self.body.push_str("  call void @vr1_newline()\n");
                 "0".into()
             }
+        }
+    }
+
+    fn standard(&mut self, f: &Function, name: &str, args: &[Slot], ret: Type) -> String {
+        let mut strings = ["ptr null,i64 0".to_string(), "ptr null,i64 0".to_string()];
+        let mut n = "0".into();
+        for (i, &s) in args.iter().enumerate() {
+            let v = self.load(f, s);
+            let ty = f.locals[s.0].ty;
+            let t = llvm(ty);
+            if ty == Type::String {
+                if name == "key_string" {
+                    return v;
+                }
+                let p = self.value(format!("extractvalue {t} {v}, 0"));
+                let len = self.value(format!("extractvalue {t} {v}, 1"));
+                strings[i] = format!("ptr {p},i64 {len}");
+            } else if t == "i64" {
+                n = v;
+            } else {
+                let ext = if signed(ty) { "sext" } else { "zext" };
+                n = self.value(format!("{ext} {t} {v} to i64"));
+            }
+        }
+        let next = self.literals.len();
+        let id = *self.literals.entry(name.into()).or_insert(next);
+        let pair = llvm(Type::String);
+        let result = self.value(format!(
+            "call {pair} @vr1_std(ptr @str{id},i64 {},{},{},i64 {n})",
+            name.len(),
+            strings[0],
+            strings[1]
+        ));
+        if ret == Type::String {
+            return result;
+        }
+        let value = self.value(format!("extractvalue {pair} {result}, 1"));
+        if ret == Type::I64 {
+            value
+        } else {
+            self.value(format!("trunc i64 {value} to {}", llvm(ret)))
         }
     }
 

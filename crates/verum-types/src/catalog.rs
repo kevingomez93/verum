@@ -195,7 +195,7 @@ impl Catalog {
             }
             return format!("{path}::{tail}");
         }
-        if crate::MANAGED.iter().any(|entry| entry.0 == head)
+        if crate::BUILTINS.iter().any(|entry| entry.0 == head)
             || matches!(head, "Option" | "Result" | "println")
             || raw.contains("::") && !self.definitions.contains_key(&qualified(module, head))
         {

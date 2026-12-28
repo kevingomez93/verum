@@ -502,3 +502,119 @@ fn managed_handles_are_opaque() {
         assert!(String::from_utf8_lossy(&out.stderr).contains("E0307"));
     }
 }
+
+#[test]
+fn standard_library_values_and_collisions() {
+    Case::new(include_str!("../../../examples/stdlib/main.vrm")).compare(
+        Some(b"0 1 42 true\n2 7 9\ntrue false\ntrue 2 1 \"Verum\"\n42 true 9\n"),
+        None,
+    );
+}
+
+#[test]
+fn bounded_collections() {
+    Case::new(
+        r#"mod std;
+    fn main(){
+        let mut m = std::map<i32, String>();
+        let mut v = std::vector<i32>();
+        let mut i = 0;
+        while i < 8 {
+            m = match std::put(m, i, "old") {Ok(x)=>x,Err(_)=>m};
+            v = match std::push(v,i) {Ok(x)=>x,Err(_)=>v};
+            i += 1;
+        }
+        m = match std::put(m, 0, "new") {Ok(x)=>x,Err(_)=>m};
+        println(m.len, match std::lookup(m,0){Some(x)=>x,None=>"missing"},
+            match std::put(m,9,"extra"){Ok(_)=>"wrong",Err(e)=>e},
+            match std::push(v,9){Ok(_)=>"wrong",Err(e)=>e},
+            match std::get(v,-1){Some(x)=>x,None=>-1});
+    }"#,
+    )
+    .compare(Some(b"8 new capacity capacity -1\n"), None);
+}
+
+#[test]
+fn standard_io_and_error_paths() {
+    Case::new(
+        r#"mod std;
+    fn main(){
+        let data = concat("test", "✓");
+        println(match std::write("sample",data){Ok(ok)=>ok,Err(_)=>false},
+            match std::read("sample"){Ok(x)=>x=="test✓",Err(_)=>false},
+            match std::read("missing"){Ok(_)=>false,Err(_)=>true},
+            match std::env("VERUM_NONEXISTENT_7501"){Ok(_)=>false,Err(_)=>true},
+            unix_seconds()>0,log_info("test"));
+        println(match std::sqrt(-1){Ok(_)=>false,Err(_)=>true},
+            json_text(json_quote(data))==data, concat("", "") != "a");
+    }"#,
+    )
+    .compare(
+        Some(b"true true true true true true\ntrue true true\n"),
+        None,
+    );
+}
+
+#[test]
+fn reject_unchecked_json_and_invalid_keys() {
+    for (text, code) in [
+        (
+            "type Positive = i64 where self > 0; fn main(){let n: Positive = json_number(environment(\"N\"));}",
+            "E0401",
+        ),
+        (
+            "mod std; fn main(){let m=std::set<f64>();println(std::contains(m,1.0));}",
+            "E0251",
+        ),
+    ] {
+        let out = Case::new(text).cli(&["check", "main.vrm"]);
+        assert!(
+            !out.status.success() && String::from_utf8_lossy(&out.stderr).contains(code),
+            "{out:?}"
+        );
+    }
+}
+
+#[test]
+fn runtime_refinement_boundary() {
+    let case = Case::new(include_str!("../../../examples/validated_input/main.vrm"));
+    for mode in ["run", "debug", "release"] {
+        if mode != "run" {
+            let mut args = vec!["build", "main.vrm", "-o", mode];
+            if mode == "release" {
+                args.push("--release")
+            }
+            let built = case.cli(&args);
+            assert!(built.status.success(), "{built:?}");
+        }
+        for input in [
+            "42",
+            "-1",
+            "0",
+            "null",
+            "1.5",
+            "true",
+            "\"5\"",
+            "9223372036854775808",
+            "{",
+        ] {
+            let mut cmd = if mode == "run" {
+                let mut c = Command::new(VERUM);
+                c.args(["run", "main.vrm"]);
+                c
+            } else {
+                Command::new(case.0.join(mode))
+            };
+            let out = cmd
+                .current_dir(&case.0)
+                .env("VERUM_INPUT", input)
+                .output()
+                .unwrap();
+            assert!(out.status.success(), "{out:?}");
+            assert_eq!(
+                String::from_utf8(out.stdout).unwrap(),
+                if input == "42" { "42\n" } else { "invalid\n" }
+            );
+        }
+    }
+}

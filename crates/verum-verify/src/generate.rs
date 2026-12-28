@@ -17,6 +17,7 @@ use verum_types::TypedProgram;
 
 #[derive(Clone)]
 enum Symbol {
+    OpaqueText,
     Scalar(Term),
     Array(Arc<[Term]>),
     Unit,

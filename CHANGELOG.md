@@ -1,5 +1,9 @@
 # Changelog
 
+## v0.5.0 · 2026-12-28 · Phase 11
+
+Added bounded generic collections, iterators, dynamic strings, checked JSON input, file and environment access, time, integer math and logging. [Report](docs/phases/phase-11.md)
+
 ## v0.4.0 · 2026-12-28 · Phase 10
 
 Added a finite heap model, seven Lean theorems, fresh allocation, executable checks and an implementation refinement plan. [Report](docs/phases/phase-10.md)

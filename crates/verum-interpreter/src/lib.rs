@@ -189,21 +189,49 @@ pub fn run(
                     let ty = frame.function.locals[a.0].ty;
                     arithmetic::binary(*op, ty, frame.read(*a), frame.read(*b), inst.span)?
                 }
-                Operation::Call(Callee::Managed(op), args) => {
-                    let mut values = [0i64; 2];
-                    for (v, &s) in values.iter_mut().zip(args) {
-                        let Value::Int(i) = frame.read(s) else {
-                            unreachable!()
-                        };
-                        *v = *i as i64;
-                    }
-                    let result = heap
-                        .apply(*op as u32, values[0], values[1])
-                        .map_err(|msg| gc_error(inst.span, msg))?;
-                    if frame.function.locals[dst.0].ty == verum_mir::Type::Unit {
-                        Value::Unit
+                Operation::Call(Callee::Builtin(op), args) => {
+                    let name = Callee::builtin_name(*op);
+                    if !name.starts_with("gc_") {
+                        use verum_runtime::standard::{Output, apply};
+                        let mut strings = ["", ""];
+                        let mut n = 0;
+                        for (i, &s) in args.iter().enumerate() {
+                            match frame.read(s) {
+                                Value::Int(v) => n = *v as i64,
+                                Value::Bool(v) => n = i64::from(*v),
+                                Value::String(v) => strings[i] = v,
+                                _ => unreachable!(),
+                            }
+                        }
+                        if name == "key_string" && matches!(frame.read(args[0]), Value::String(_)) {
+                            frame.read(args[0]).clone()
+                        } else {
+                            match apply(name, strings[0], strings[1], n) {
+                                Output::Text(t) => Value::String(t.into()),
+                                Output::Number(v)
+                                    if frame.function.locals[dst.0].ty == verum_mir::Type::Bool =>
+                                {
+                                    Value::Bool(v != 0)
+                                }
+                                Output::Number(v) => Value::Int(v.into()),
+                            }
+                        }
                     } else {
-                        Value::Int(result.into())
+                        let mut values = [0i64; 2];
+                        for (v, &s) in values.iter_mut().zip(args) {
+                            let Value::Int(i) = frame.read(s) else {
+                                unreachable!()
+                            };
+                            *v = *i as i64;
+                        }
+                        let result = heap
+                            .apply(*op as u32, values[0], values[1])
+                            .map_err(|msg| gc_error(inst.span, msg))?;
+                        if frame.function.locals[dst.0].ty == verum_mir::Type::Unit {
+                            Value::Unit
+                        } else {
+                            Value::Int(result.into())
+                        }
                     }
                 }
                 Operation::Call(Callee::Println, args) => {

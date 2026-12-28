@@ -253,10 +253,16 @@ impl Context<'_, '_> {
             Match(x, arms) => self.matching(expr, x, arms, want),
             Group(inner) => self.expr_as(inner, want),
             Call { args, .. } => match self.hir.calls[&expr.span] {
-                Callee::Managed(op) => {
-                    let (_, params, result) = crate::MANAGED[op];
+                Callee::Builtin(op) => {
+                    let (_, params, result) = crate::BUILTINS[op];
                     let pairs = args.iter().zip(params.iter().copied()).collect();
-                    self.apply(expr.span, 0, pairs, result, want)
+                    self.apply(
+                        expr.span,
+                        usize::from(params == [Type::Param(0)]),
+                        pairs,
+                        result,
+                        want,
+                    )
                 }
                 Callee::Println => {
                     if self.hir.explicit.contains_key(&expr.span) {

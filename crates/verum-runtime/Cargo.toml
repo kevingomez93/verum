@@ -17,3 +17,6 @@ undocumented_unsafe_blocks = "deny"
 dbg_macro = "deny"
 todo = "deny"
 unimplemented = "deny"
+
+[dependencies]
+serde_json = "=1.0.157"

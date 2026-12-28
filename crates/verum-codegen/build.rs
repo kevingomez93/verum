@@ -1,26 +1,37 @@
-//! Build the dependency-free runtime for the compiler's target. Embedding
-//! the archive keeps the CLI relocatable without a runtime search path.
-use std::{env, path::PathBuf, process::Command};
-
+//! Package the runtime with its locked dependencies in the relocatable CLI.
+use std::{env, fs, path::PathBuf, process::Command};
 fn main() {
-    let source = "../verum-runtime/src/lib.rs";
-    println!("cargo:rerun-if-changed=../verum-runtime/src");
-    let archive = PathBuf::from(env::var_os("OUT_DIR").unwrap()).join("libverum_runtime.a");
-    let status = Command::new(env::var_os("RUSTC").unwrap())
+    for file in [
+        "../verum-runtime/src",
+        "../verum-runtime/Cargo.toml",
+        "../../Cargo.lock",
+        "../../Cargo.toml",
+    ] {
+        println!("cargo:rerun-if-changed={file}");
+    }
+    let out = PathBuf::from(env::var_os("OUT_DIR").unwrap());
+    let target = env::var("TARGET").unwrap();
+    let dir = out.join("native");
+    let status = Command::new(env::var_os("CARGO").unwrap())
         .args([
-            "--crate-name",
-            "verum_runtime",
-            "--edition=2024",
-            "--crate-type=staticlib",
-            "-Cpanic=abort",
-            "-Copt-level=2",
+            "build",
+            "--locked",
+            "--release",
+            "--lib",
+            "-p",
+            "verum-runtime",
             "--target",
+            &target,
+            "--target-dir",
         ])
-        .arg(env::var_os("TARGET").unwrap())
-        .arg(source)
-        .arg("-o")
-        .arg(archive)
+        .arg(&dir)
         .status()
-        .expect("invoke rustc for the Verum runtime");
-    assert!(status.success(), "failed to build the Verum runtime");
+        .expect("build runtime");
+    assert!(status.success(), "runtime build failed");
+    let archive = "libverum_runtime.a";
+    fs::copy(
+        dir.join(target).join("release").join(archive),
+        out.join(archive),
+    )
+    .unwrap();
 }

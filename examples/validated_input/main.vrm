@@ -1,0 +1,12 @@
+type Positive = i64 where self > 0;
+
+fn main() {
+    let raw = environment("VERUM_INPUT");
+    let n = json_number(raw);
+    if last_ok() && n > 0 {
+        let validated: Positive = n;
+        println(validated);
+    } else {
+        println("invalid");
+    }
+}

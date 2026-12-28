@@ -65,10 +65,14 @@ ok{id}:",
             Equal | NotEqual => {
                 let pred = if op == Equal { "eq" } else { "ne" };
                 if ty == Type::String {
-                    // All strings originate from the module's interned literals.
+                    let nx = self.value(format!("extractvalue {t} {a}, 1"));
+                    let ny = self.value(format!("extractvalue {t} {b}, 1"));
                     let x = self.value(format!("extractvalue {t} {a}, 0"));
                     let y = self.value(format!("extractvalue {t} {b}, 0"));
-                    self.value(format!("icmp {pred} ptr {x}, {y}"))
+                    let eq = self.value(format!(
+                        "call i32 @vr1_equal(ptr {x},i64 {nx},ptr {y},i64 {ny})"
+                    ));
+                    self.value(format!("icmp {pred} i32 {eq}, 1"))
                 } else {
                     self.value(format!("icmp {pred} {t} {a}, {b}"))
                 }

@@ -1,6 +1,6 @@
 # Verum language specification · initial draft
 
-**Status** — v0.3.0 implements Phase 8, including modular contracts, checked induction for loops and direct recursion, and proof-only statements. The [project brief](docs/PROJECT_BRIEF.txt) preserves the larger collection of examples. The [EBNF grammar](docs/language/grammar.ebnf) specifies the parser's accepted forms.
+**Status** — v0.5.0 implements Phases 0–11, including modular contracts, checked induction for loops and direct recursion, and proof-only statements. The [project brief](docs/PROJECT_BRIEF.txt) preserves the larger collection of examples. The [EBNF grammar](docs/language/grammar.ebnf) specifies the parser's accepted forms.
 
 ## Lexical rules · implemented
 
@@ -212,7 +212,7 @@ The frame limit and optional `run --max-steps N` are interpreter safeguards. The
 | `u8`, `u16`, `u32`, `u64` | Unsigned integers from 0 through 2^w−1 |
 | `f32`, `f64` | Binary32 and binary64. Decimal literals must round to a finite value at the inferred precision. |
 | `bool` | `true` or `false` |
-| `String` | Immutable Unicode text. Representation and indexing remain open. |
+| `String` | Immutable Unicode text. UTF-8 with explicit byte length. No indexing. |
 | `Unit` | One value representing absence of a useful result |
 
 ### Checked arithmetic
@@ -262,7 +262,7 @@ fn withdraw(balance: Money, amount: Money) -> Money
 
 A root declaration `type P = T where predicate;` restricts an integer or boolean primitive `T`. The predicate binds `self` to a value of `T` and must have boolean type. The compiler validates even unused predicates. Refinements can annotate root function parameters, results and local bindings directly. Nested refined elements, fields, type arguments, generic verified functions and refinement declarations in modules are unsupported. A refined value uses its base representation. Ordinary inference operates on base types.
 
-Every initialization and assignment to a refined local must satisfy its predicate. This includes delayed initialization and compound assignment. A caller must establish all parameter refinements and preconditions. Each normal return must satisfy the declared result refinement and all postconditions. Clauses are conjunctive. They may refer to immutable scalar parameters, plus `result` for a scalar return in `ensures`. A parameter named `result` conflicts with that binding. The verifier assumes the declared input domain when checking a function in isolation. An empty domain can make a conditional contract vacuously true. Every call must still prove entry conditions. The compiler proves any `main` precondition at program entry. Future external data must be validated at runtime before acquiring a refined type.
+Every initialization and assignment to a refined local must satisfy its predicate. This includes delayed initialization and compound assignment. A caller must establish all parameter refinements and preconditions. Each normal return must satisfy the declared result refinement and all postconditions. Clauses are conjunctive. They may refer to immutable scalar parameters, plus `result` for a scalar return in `ensures`. A parameter named `result` conflicts with that binding. The verifier assumes the declared input domain when checking a function in isolation. An empty domain can make a conditional contract vacuously true. Every call must still prove entry conditions. The compiler proves any `main` precondition at program entry. External data must be validated at runtime before acquiring a refined type.
 
 Predicates support grouping, booleans, integer literals with magnitude up to 2^127 − 1, integer `T::MIN` and `T::MAX`, unary signs, `!`, `+`, `-`, `*`, comparisons, equality, `&&` and `||`. Arithmetic in predicates has mathematical integer meaning. Exact intermediate widths above 512 bits are unsupported. Division, remainder, indexing and side effects in predicates are unsupported. The only logical calls are `old` and the restricted pure functions below. Refinement predicates admit neither kind of call.
 
@@ -286,7 +286,7 @@ Direct recursion in verified code requires both `ensures` and a function-level `
 
 ### Execution model and CLI policy
 
-Executable arithmetic keeps the declared signedness and 8, 16, 32 or 64 bits. The verifier checks representability before narrowing, nonzero divisors, the signed minimum divided or reduced modulo −1, and `0 <= index < length` at every array access. It follows branch conditions and short-circuit paths, tracks local mutation, and applies the call rules above. It models flat, nonempty arrays of up to 256 scalars by value. Scalar `println` arguments are evaluated. Output and I/O success are outside the proof. Strings, floats and general aggregates in executed operations are unsupported. Runtime guards remain enabled.
+Executable arithmetic keeps the declared signedness and 8, 16, 32 or 64 bits. The verifier checks representability before narrowing, nonzero divisors, the signed minimum divided or reduced modulo −1, and `0 <= index < length` at every array access. It follows branch conditions and short-circuit paths, tracks local mutation, and applies the call rules above. It models flat, nonempty arrays of up to 256 scalars by value. Scalar `println` arguments are evaluated. Output and I/O success are outside the proof. String literals and standard primitive text results may flow as opaque values. String comparisons, floats and general aggregates in verified operations are unsupported. Runtime guards remain enabled.
 
 `verum verify [FILE]` defaults to `main.vrm`. It checks all functions in the unit, including uncalled functions. `verum emit-smt <FILE>` exports the same obligations without invoking Z3. On `check`, `mir`, `run`, `build` and `emit-llvm`, `--mode standard` is the default. Any refinement, contract, assertion, ghost binding, proof code or pure declaration selects mandatory verification for the whole unit, even in Standard. Explicit `--mode verified` and `--mode strict` both apply the full Phase 8 policy. No mode bypasses annotations. `tokens` and `ast` inspect syntax only.
 
@@ -313,3 +313,11 @@ The opaque type `Gc` is available in Standard programs. Copying a handle shares 
 | `gc_collections() -> i64` | Count completed collections |
 
 E0307 covers missing edges and managed allocation failure. The collector retains typed slot values until replacement or frame exit. The verifier rejects managed operations. No program can depend on a specific physical address.
+
+## Standard library · v0.5.0
+
+A root `mod std;` loads a sibling std.vrm if present, then falls back on the [embedded module](stdlib/std.vrm) for missing files. All library collections have value semantics and eight slots. Fields remain public. Start with `std::vector<T>()`, `std::map<K,V>()` or `std::set<T>()`. Updates `push`, `put` and `insert` return a Result containing the new collection or the String error `capacity`. Replacement of a key works even in a full table. Use zero-based `get`, `lookup` and `contains`. Vector iterators use `iter`, `current` (Option) and `advance` (new iterator). Hashing uses the low 31 bits of FNV-1a over UTF-8 and linear probing. Keys use their string contents or decimal bit representation after extension to 64 bits and interpretation as i64. Boolean keys use 1 or 0. Other key specializations fail with E0251.
+
+String primitives include `concat`, `byte_len`, `char_count` (Unicode scalars) and `int_string` (i64). Use `json_quote` to serialize a String and `json_encode` to parse and reserialize JSON text. `json_field` returns encoded JSON for a named field. `json_number` and `json_text` require a JSON i64 and string respectively. The Result wrappers are `std::field`, `std::decode_int` and `std::decode_string`. The JSON parser uses serde_json Value semantics, including last duplicate field wins and finite binary64 conversion for floating numbers. Validate schema and ranges separately.
+
+`std::read` and `std::write` use whole UTF-8 files. Write creates or truncates. `std::env` reads Unicode environment variables. `std::sqrt` returns floor square root of a nonnegative i64. `unix_seconds()` returns Unix time and `log_info(text)` writes to stderr. Primitive failure sets a message and returns empty text, zero or false. Inspect `last_error()` or `last_ok()` immediately, before another standard operation resets status. Prefer the Result wrappers. No program may infer a refinement from parsing alone. The verifier models every standard scalar result as fresh and unconstrained. See [the guarded conversion](examples/validated_input/main.vrm).

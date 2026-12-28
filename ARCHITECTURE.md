@@ -80,7 +80,7 @@ The backend writes LLVM IR directly from MIR. Numeric IDs keep source names out 
 
 Inkwell parses the assembly in a fresh LLVM context, sets the host triple and target data layout and verifies the module. Release runs the O2 pipeline and verifies again. The target machine emits position-independent machine code into an in-memory object buffer. The debug path uses O0. The LLVM verifier validates IR structure. Interpreter comparisons exercise observable semantics.
 
-Cargo builds the dependency-free runtime source with the selected `rustc` as a static archive for the compiler target. The CLI embeds the archive. The driver stages that archive and the object in a private directory on the output filesystem and invokes `cc` directly. A successful link publishes the executable by rename. The temporary directory is removed on return, including ordinary failure paths. A C `main` wrapper invokes the internal Verum entry function. Only the compiler links shared LLVM.
+Cargo builds the locked runtime package in a separate target directory as a static archive for the compiler target. The CLI embeds the archive. The driver stages that archive and the object in a private directory on the output filesystem and invokes `cc` directly. A successful link publishes the executable by rename. The temporary directory is removed on return, including ordinary failure paths. A C `main` wrapper invokes the internal Verum entry function. Only the compiler links shared LLVM.
 
 The current ABI supports printing and arithmetic traps. Define managed representations before adding heap features. The initial collector will use precise roots, a shadow stack and non-moving mark-and-sweep with a single mutator. Record live references across all collection points. Later async work must include roots in suspended futures. Revisit memory ordering, safepoints and the GC model before enabling multiple mutators.
 
@@ -93,3 +93,5 @@ Test each stage against its own input representation. Add snapshots for syntax a
 [ADR 0011](docs/decisions/0011-managed-heap.md) extends the runtime ABI with precise slot roots and managed node operations. The native runtime archive and interpreter share the collector. Execution comparisons check root publication and ABI agreement but can miss shared collector errors.
 
 The [Lean collector](proofs/gc/Collector.lean) is independent of Cargo, Z3 and the runtime. [ADR 0012](docs/decisions/0012-finite-heap.md) defines the abstract state and refinement obligations.
+
+[ADR 0013](docs/decisions/0013-standard-library.md) extends ABI v1 with vr1_std (operation name, two UTF-8 slices and an i64 to a pointer and i64 pair) and vr1_equal (two slices to i32). String results use byte length. Scalar results use a null pointer and value bits. Both engines dispatch to verum-runtime. The embedded source goes through the ordinary module pipeline.

@@ -1,0 +1,103 @@
+// Value collections. Updates return a new value, leaving the input intact.
+struct Vector<T> { slots: [Option<T>; 8], len: i32 }
+struct Iterator<T> { source: Vector<T>, pos: i32 }
+
+fn vector<T>() -> Vector<T> {
+    let empty: Option<T> = None;
+    return Vector { slots: [empty, empty, empty, empty, empty, empty, empty, empty], len: 0 };
+}
+
+fn push<T>(v: Vector<T>, item: T) -> Result<Vector<T>, String> {
+    if v.len < 0 || v.len >= 8 { return Err("capacity"); }
+    let mut out = v;
+    out.slots[v.len] = Some(item);
+    out.len += 1;
+    return Ok(out);
+}
+
+fn get<T>(v: Vector<T>, index: i32) -> Option<T> {
+    if index < 0 || index >= v.len || index >= 8 { return None; }
+    return v.slots[index];
+}
+
+fn iter<T>(v: Vector<T>) -> Iterator<T> {
+    return Iterator { source: v, pos: 0 };
+}
+
+fn current<T>(it: Iterator<T>) -> Option<T> {
+    return get(it.source, it.pos);
+}
+
+fn advance<T>(it: Iterator<T>) -> Iterator<T> {
+    let mut out = it;
+    if it.pos < 8 && it.pos < it.source.len { out.pos += 1; }
+    return out;
+}
+
+struct HashMap<K, V> { keys: [Option<K>; 8], values: [Option<V>; 8], len: i32 }
+struct HashSet<T> { table: HashMap<T, bool> }
+
+fn map<K, V>() -> HashMap<K, V> {
+    let k: Option<K> = None;
+    let v: Option<V> = None;
+    return HashMap { keys: [k,k,k,k,k,k,k,k], values: [v,v,v,v,v,v,v,v], len: 0 };
+}
+
+fn probe<K, V>(m: HashMap<K, V>, key: K) -> i32 {
+    let text = key_string(key);
+    let start = hash_code(text) % 8;
+    let mut offset = 0;
+    while offset < 8 {
+        let i = (start + offset) % 8;
+        let found = match m.keys[i] { Some(k) => key_string(k) == text, None => true };
+        if found { return i; }
+        offset += 1;
+    }
+    return -1;
+}
+
+fn put<K, V>(m: HashMap<K, V>, key: K, value: V) -> Result<HashMap<K, V>, String> {
+    let i = probe(m, key);
+    if i < 0 { return Err("capacity"); }
+    let mut out = m;
+    let fresh = match m.keys[i] { Some(_) => false, None => true };
+    if fresh { out.len += 1; }
+    out.keys[i] = Some(key);
+    out.values[i] = Some(value);
+    return Ok(out);
+}
+
+fn lookup<K, V>(m: HashMap<K, V>, key: K) -> Option<V> {
+    let i = probe(m, key);
+    if i < 0 { return None; }
+    return m.values[i];
+}
+
+fn set<T>() -> HashSet<T> {
+    return HashSet { table: map<T, bool>() };
+}
+
+fn insert<T>(s: HashSet<T>, key: T) -> Result<HashSet<T>, String> {
+    match put(s.table, key, true) {
+        Ok(t) => Ok(HashSet { table: t }),
+        Err(e) => Err(e),
+    }
+}
+
+fn contains<T>(s: HashSet<T>, key: T) -> bool {
+    match lookup(s.table, key) { Some(_) => true, None => false }
+}
+
+fn capture<T>(value: T) -> Result<T, String> {
+    let message = last_error();
+    if message != "" { return Err(message); }
+    return Ok(value);
+}
+
+fn read(path: String) -> Result<String, String> { return capture(file_read(path)); }
+fn write(path: String, data: String) -> Result<bool, String> { return capture(file_write(path, data)); }
+fn env(name: String) -> Result<String, String> { return capture(environment(name)); }
+fn decode_int(raw: String) -> Result<i64, String> { return capture(json_number(raw)); }
+fn decode_string(raw: String) -> Result<String, String> { return capture(json_text(raw)); }
+fn field(raw: String, key: String) -> Result<String, String> { return capture(json_field(raw, key)); }
+fn sqrt(n: i64) -> Result<i64, String> { return capture(integer_sqrt(n)); }

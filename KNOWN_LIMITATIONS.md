@@ -3,7 +3,7 @@
 ## Managed runtime · v0.4.0
 
 - The verified scope covers the entire compilation unit. An unrelated unsupported function can prevent verification of an annotated program. Explicit Verified and Strict currently enforce the same safety checks. Unannotated Standard supports the wider executable language.
-- Verified programs can use integer and boolean values and flat arrays of 1–256 scalars. Generic functions, general aggregate operations, floats and strings remain unsupported in this scope. Predicates exclude division, remainder, indexing and arbitrary calls. Logical pure helpers must be total single-expression definitions in the supported fragment. Scalar aliases are restricted to root bindings, parameters and results.
+- Verified programs can use integer and boolean values and flat arrays of 1–256 scalars. Generic functions, general aggregate operations, floats and string reasoning remain unsupported in this scope. Predicates exclude division, remainder, indexing and arbitrary calls. Logical pure helpers must be total single-expression definitions in the supported fragment. Scalar aliases are restricted to root bindings, parameters and results.
 - Loops need an integer measure on cyclic paths and sufficiently strong inductive invariants. Direct recursion requires a postcondition and a decreasing measure. Mutual recursion, tuple measures and general termination inference are unavailable. Termination assumes sufficient resources and returning external operations.
 - An abstract counterexample can be a state admitted by a weak invariant or contract. Check reachability before treating it as an executable failure. Ghost values are immutable. Lemmas are root Unit functions and can only invoke earlier lemmas. Proof statements in statically discarded branches are rejected.
 - Per-function analysis limits include 512 scalar symbols including abstract inputs, 2,048 slots per frame, 32 frames, 64 pending paths, 16,384 steps, 32,768 graph nodes 1,024 source proof checkpoints and 1,024 goals. Path growth is exponential in the worst case. The compiler rejects excessive analyses as Unsupported. Exact predicate arithmetic is limited to 512 bits.
@@ -23,9 +23,13 @@
 - Strings are single-line. Numeric suffixes, raw strings and character literals are unsupported. Identifiers compare by exact spelling without normalization.
 - Token, AST and MIR dumps are intended for debugging. Their text formats may evolve. Whitespace and comments remain available in source gaps and have no tokens.
 - Native targets are host-only. There is no cross-compilation, debug symbol generation or external library ABI for Verum functions. Native recursion uses the system stack. Deep recursion and large frames can exhaust it. Native programs have no step budget. Arithmetic traps report a code and operator byte range. Console I/O failures can depend on OS signal behavior.
-- The compiler embeds a Rust static archive and needs shared LLVM 20.1. A native build also needs `cc` and a writable output directory. The generated binary depends on the host OS libraries. Literal string equality relies on interning within a single LLVM module.
+- The compiler embeds a Rust static archive and needs shared LLVM 20.1. A native build also needs `cc` and a writable output directory. The generated binary depends on the host OS libraries. Dynamic native string storage grows with distinct strings until exit.
 - LLVM verification checks IR structure. Both execution paths share lowering and can share defects. The Z3 results concern the modeled conditions only. There is no independent proof checking or compiler correctness proof.
 - The Lean proofs cover a finite mathematical heap and bounded closure algorithm. Rust worklist equivalence, allocator behavior and generated roots remain unproved.
 - Only macOS arm64 was exercised. Linux x86_64 and ARM64 setup remains untested. Windows is a future target.
 - Offline development requires the [local toolchain](docs/environment.md) and locked Cargo dependencies. The compiler is built locally and is not installed on PATH.
 - The GitHub workflow covers macOS. Run `./scripts/check.sh`, `./scripts/check-native.sh` and `./scripts/check-verification.sh` locally.
+
+## Standard library
+
+Collections are fixed-capacity values with public fields and no deletion or resizing. Build them through library functions to maintain their invariants. String storage, JSON and file reads have no application-specific quota. I/O is synchronous and unsandboxed. The verifier models external scalar results conservatively. It cannot prove JSON parser correctness, I/O success, string properties or the generic library itself. Programs with refinements should use the scalar primitives directly.

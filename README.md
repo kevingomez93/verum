@@ -4,7 +4,7 @@
 
 Verum is a proof-oriented language project for reliable services and native applications. The design combines static types, checked arithmetic and optional contracts with ahead-of-time compilation and automatic memory management.
 
-**Verum v0.4.0 adds a managed heap and verifies contracts, loop invariants and decreasing measures with Z3.** Use `verum build` for a host binary, `verum emit-llvm` for verified LLVM IR and `verum run` for the reference interpreter. You can also inspect tokens, abstract syntax trees (ASTs) and the typed middle intermediate representation (MIR).
+**Verum v0.5.0 adds a standard library, manages heap cells and verifies contracts, loop invariants and decreasing measures with Z3.** Use `verum build` for a host binary, `verum emit-llvm` for verified LLVM IR and `verum run` for the reference interpreter. You can also inspect tokens, abstract syntax trees (ASTs) and the typed middle intermediate representation (MIR).
 
 ## Build and run
 
@@ -20,7 +20,7 @@ cargo build --workspace --locked
 ./target/debug/verum check examples/fibonacci/main.vrm
 ```
 
-The version command prints `verum 0.4.0`. Successful commands write to stdout and return 0. Use `-V` or `-h` for short forms. Running without arguments prints help on stderr and exits 2. Unsupported commands and flags also exit 2.
+The version command prints `verum 0.5.0`. Successful commands write to stdout and return 0. Use `-V` or `-h` for short forms. Running without arguments prints help on stderr and exits 2. Unsupported commands and flags also exit 2.
 
 ## Verify a program
 
@@ -195,3 +195,16 @@ This runs formatting, Clippy with warnings denied, tests and a debug build. Afte
 The [GC example](examples/gc/main.vrm) creates a cycle, discards its frame and builds a rooted chain recursively. Run it under allocation stress with `VERUM_GC_STRESS=1 ./target/debug/verum run examples/gc/main.vrm`. Expected lines are `42 7`, `0` and `32 31 33`. See [Phase 9](docs/phases/phase-09.md).
 
 The [Lean model](proofs/gc/Collector.lean) establishes seven properties of the abstract collector. Run `./scripts/check-gc-model.sh` with [Lean 4.19.0](docs/environment.md). The [refinement plan](docs/decisions/0012-finite-heap.md) explains why the Rust runtime and generated root handling still need separate evidence.
+
+## Standard library and checked input
+
+Declare `mod std;` to use the [Verum library](stdlib/std.vrm). Try these commands after building.
+
+```sh
+./target/debug/verum run examples/stdlib/main.vrm
+./target/debug/verum verify examples/validated_input/main.vrm
+VERUM_INPUT=42 ./target/debug/verum run examples/validated_input/main.vrm
+VERUM_INPUT=null ./target/debug/verum run examples/validated_input/main.vrm
+```
+
+The last two runs print `42` and `invalid`. The [input example](examples/validated_input/main.vrm) checks parsing and positivity before introducing a refined value. Code can now read environment variables and read or overwrite files with the invoking user's permissions. Run trusted programs only.

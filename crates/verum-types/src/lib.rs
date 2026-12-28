@@ -86,9 +86,9 @@ pub enum Callee {
     /// Source-order index in Program::functions and Resolved::signatures.
     Function(usize),
     Println,
-    Managed(usize),
+    Builtin(usize),
 }
-pub const MANAGED: &[(&str, &[Type], Type)] = &[
+pub const BUILTINS: &[(&str, &[Type], Type)] = &[
     ("gc_new", &[Type::I64], Type::Gc),
     ("gc_value", &[Type::Gc], Type::I64),
     ("gc_link", &[Type::Gc, Type::Gc], Type::Unit),
@@ -96,10 +96,29 @@ pub const MANAGED: &[(&str, &[Type], Type)] = &[
     ("gc_collect", &[], Type::Unit),
     ("gc_live", &[], Type::I64),
     ("gc_collections", &[], Type::I64),
+    ("key_string", &[Type::Param(0)], Type::String),
+    ("hash_code", &[Type::String], Type::I32),
+    ("concat", &[Type::String, Type::String], Type::String),
+    ("byte_len", &[Type::String], Type::I64),
+    ("char_count", &[Type::String], Type::I64),
+    ("int_string", &[Type::I64], Type::String),
+    ("json_quote", &[Type::String], Type::String),
+    ("json_field", &[Type::String, Type::String], Type::String),
+    ("json_text", &[Type::String], Type::String),
+    ("json_number", &[Type::String], Type::I64),
+    ("json_encode", &[Type::String], Type::String),
+    ("file_read", &[Type::String], Type::String),
+    ("file_write", &[Type::String, Type::String], Type::Bool),
+    ("environment", &[Type::String], Type::String),
+    ("unix_seconds", &[], Type::I64),
+    ("integer_sqrt", &[Type::I64], Type::I64),
+    ("log_info", &[Type::String], Type::Bool),
+    ("last_ok", &[], Type::Bool),
+    ("last_error", &[], Type::String),
 ];
 impl Callee {
-    pub fn managed_name(op: usize) -> &'static str {
-        MANAGED[op].0
+    pub fn builtin_name(op: usize) -> &'static str {
+        BUILTINS[op].0
     }
 }
 

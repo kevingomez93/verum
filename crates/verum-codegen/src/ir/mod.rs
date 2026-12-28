@@ -12,6 +12,8 @@ use std::{
 use verum_mir::{Function, Program, Slot, Terminator, Type};
 
 const ABI: &str = r#"
+declare { ptr, i64 } @vr1_std(ptr,i64,ptr,i64,ptr,i64,i64)
+declare i32 @vr1_equal(ptr,i64,ptr,i64)
 declare i64 @vr1_gc_enter(i64)
 declare void @vr1_gc_root(i64, i64)
 declare void @vr1_gc_leave(i64)

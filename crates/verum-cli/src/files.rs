@@ -15,12 +15,20 @@ pub(super) fn load(path: &Path, root: &mut Parsed) -> io::Result<Vec<(PathBuf, S
         }
         let name = &m.name.value;
         let source = path.with_file_name(format!("{name}.vrm"));
-        let text = fs::read_to_string(&source).map_err(|e| {
-            io::Error::new(
-                e.kind(),
-                format!("[E0250] cannot read module {}: {e}", source.display()),
-            )
-        })?;
+        let text = fs::read_to_string(&source)
+            .or_else(|e| {
+                if name == "std" && e.kind() == io::ErrorKind::NotFound {
+                    Ok(include_str!("../../../stdlib/std.vrm").to_owned())
+                } else {
+                    Err(e)
+                }
+            })
+            .map_err(|e| {
+                io::Error::new(
+                    e.kind(),
+                    format!("[E0250] cannot read module {}: {e}", source.display()),
+                )
+            })?;
         let file = SourceFile::new(FileId(files.len() as u32 + 1), text);
         let mut part = parse(&file, &lex(&file));
         root.errors.append(&mut part.errors);

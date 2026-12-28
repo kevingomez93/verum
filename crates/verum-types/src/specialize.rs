@@ -63,6 +63,19 @@ pub(super) fn expand(
         }
         let mut calls = BTreeMap::new();
         for (&span, &callee) in hir.calls.range(f.span..).take_while(|(s, _)| contains(**s)) {
+            if let Callee::Builtin(op) = callee
+                && Callee::builtin_name(op) == "key_string"
+            {
+                let k = catalog.sub(typed.arguments[&span][0], &args, span)?;
+                if k.bounds().is_none() && !matches!(k, Type::String | Type::Bool) {
+                    return Err(error(
+                        span,
+                        "E0251",
+                        "unsupported hash key",
+                        "use an integer, bool or String",
+                    ));
+                }
+            }
             let Callee::Function(target) = callee else {
                 continue;
             };

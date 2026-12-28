@@ -1,0 +1,22 @@
+mod std;
+
+fn main() {
+    let v = std::vector<i32>();
+    let w = match std::push(v, 42) { Ok(x) => x, Err(_) => v };
+    let it = std::iter(w);
+    println(v.len, w.len, match std::current(it) { Some(x) => x, None => 0 },
+        match std::current(std::advance(it)) { Some(_) => false, None => true });
+    let m = std::map<String, i32>();
+    let a = match std::put(m, "a", 7) { Ok(x) => x, Err(_) => m };
+    let b = match std::put(a, "i", 9) { Ok(x) => x, Err(_) => a };
+    println(b.len, match std::lookup(b, "a") { Some(x) => x, None => 0 },
+        match std::lookup(b, "i") { Some(x) => x, None => 0 });
+    let s = std::set<i32>();
+    let t = match std::insert(s, -1) { Ok(x) => x, Err(_) => s };
+    println(std::contains(t, -1), std::contains(t, 1));
+    let text = concat("Ver", "um");
+    println(text == "Verum", byte_len("é"), char_count("é"), json_quote(text));
+    let raw = json_encode("{\"value\": 42}");
+    println(match std::decode_int(json_field(raw, "value")) { Ok(x) => x, Err(_) => 0 },
+        match std::decode_int("null") { Ok(_) => false, Err(_) => true }, integer_sqrt(81));
+}

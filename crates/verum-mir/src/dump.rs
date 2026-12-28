@@ -89,7 +89,7 @@ impl Display for Program {
                             let name = match callee {
                                 Callee::Function(id) => &self.functions[*id].name,
                                 Callee::Println => "println",
-                                Callee::Managed(op) => Callee::managed_name(*op),
+                                Callee::Builtin(op) => Callee::builtin_name(*op),
                             };
                             write!(f, "call {name}(")?;
                             for (i, arg) in args.iter().enumerate() {

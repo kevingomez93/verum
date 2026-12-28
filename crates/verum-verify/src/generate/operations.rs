@@ -11,6 +11,13 @@ impl Generator<'_> {
         let get = |s: Slot| slots[s.0].scalar(span);
         let term = match *op {
             Op::Constant(Value::Int(n)) => self.vcs.graph.integer(n, Sort::machine(ty).unwrap()),
+            Op::Constant(Value::String(_)) => return Ok(Symbol::OpaqueText),
+            Op::Call(Callee::Builtin(op), _) if !Callee::builtin_name(op).starts_with("gc_") => {
+                if ty == Type::String {
+                    return Ok(Symbol::OpaqueText);
+                }
+                return self.input(Callee::builtin_name(op), ty, span);
+            }
             Op::Constant(Value::Bool(b)) => self.vcs.graph.boolean(b),
             Op::Copy(s) => return Ok(slots[s.0].clone()),
             Op::Call(Callee::Println, _) => return Ok(Symbol::Unit),

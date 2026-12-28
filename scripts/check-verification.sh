@@ -7,7 +7,7 @@ cargo build --locked --release -p verum-cli
 v=./target/release/verum
 out=target/verum/phase8
 mkdir -p "$out"
-for src in tests/verification_pass/*.vrm examples/verified_arithmetic/main.vrm tests/contracts/pass/*.vrm examples/contracts/main.vrm; do
+for src in tests/verification_pass/*.vrm examples/verified_arithmetic/main.vrm tests/contracts/pass/*.vrm examples/contracts/main.vrm examples/validated_input/main.vrm; do
     "$v" verify "$src"
     "$v" emit-smt "$src" >"$out/goals.smt2"
     z3 "$out/goals.smt2" >"$out/results"

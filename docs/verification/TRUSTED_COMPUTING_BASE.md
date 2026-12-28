@@ -50,3 +50,7 @@ The descriptor, worklist, sweeping, allocator, compiler-generated shadow roots a
 ## Abstract collection
 
 [Collector.lean](../../proofs/gc/Collector.lean) trusts Lean 4.19.0, its kernel and imported Std declarations. The printed theorem dependencies are subsets of propext, Classical.choice and Quot.sound. The executable guard examples are tests. The seven universal results concern the finite model and its closure algorithm under fixed roots, complete edge information and no intervening mutation. [ADR 0012](../decisions/0012-finite-heap.md) lists outstanding Rust and compiler simulation obligations. Allocation limits, memory exhaustion, execution time, concurrency and native behavior are outside these theorems.
+
+### Standard library
+
+The compiler trusts the UTF-8 slice ABI, native text lifetimes, primitive signatures, serde_json and OS services. Interpreter and native code share the Rust operations. Verified scalar inputs are fresh arbitrary values even when derived from literals by a parser. Runtime range checks establish the path conditions used for refined bindings. Verification does not establish provenance, parsing success, file permissions or absence of I/O errors.
