@@ -1,0 +1,5 @@
+fn main() {
+    let mut value: i32 = 6;
+    value *= 7;
+    println(value, value / 2);
+}

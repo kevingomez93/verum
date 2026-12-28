@@ -2,7 +2,7 @@
 
 ## Implemented boundary
 
-Eleven workspace crates implement the frontend, MIR, verifier, interpreter, native backend and runtime.
+Twelve workspace crates implement the frontend, MIR, verifier, interpreter, native backend and runtime.
 
 - `verum-diagnostics` owns `SourceFile`, `FileId`, validated `Span` values, structured errors and Ariadne rendering. `SourceFile::span` rejects invalid UTF-8 ranges. `SourceFile::slice` rejects a span from another file ID.
 - `verum-lexer` exposes `lex(&SourceFile) -> Lexed`. A forward-only cursor consumes at least one scalar per scan. The output contains ordered tokens with a single final EOF and a separate list of lexical errors. Spans preserve raw spellings, including escapes. Strings also carry decoded values. The lexer performs no I/O.
@@ -101,3 +101,5 @@ The [Lean collector](proofs/gc/Collector.lean) is independent of Cargo, Z3 and t
 [ADR 0015](docs/decisions/0015-http.md) routes HTTP primitives through vr1_std to a bounded Tokio/Hyper queue. A channel returns owned response bytes to each connection. New vr1_text_enter and vr1_text_leave calls bracket native functions with string or aggregate slots and scalar results. Functions returning strings or aggregates allocate into an enclosing region. This preserves pointers across value returns and reclaims per-handler text.
 
 [ADR 0016](docs/decisions/0016-indices.md) defines a separate terminating index language. The type catalog evaluates spanned sums and products before layout interning. The checker validates finite literals, projection bounds and equality witnesses before lowering. LLVM represents Fin with 32 bits and Eq as a Unit token. The independent [Lean model](proofs/indices/Indices.lean) checks normalization and reflection.
+
+[ADR 0017](docs/decisions/0017-certificates.md) separates verum-proof, a small integer derivation checker, from the CLI producer, MIR projection and private native rebuild. Checking proof steps needs no SMT engine or LLVM. The CLI also checks artifact correspondence and uses the local backend for that step.

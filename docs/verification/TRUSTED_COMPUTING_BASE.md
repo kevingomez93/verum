@@ -66,3 +66,7 @@ Hyper, Tokio, header parsing, connection admission, body limits and application 
 ### Index evaluation
 
 The Rust parser, checked u32 evaluator, finite-literal checks, type equality and lowering are trusted. [The Lean model](../../proofs/indices/Indices.lean) proves that successful evaluation agrees with natural-number interpretation and yields a bounded result. Equal normal forms imply equal denotations. Valid indices remain within the denoted bound. This is independent of SMT and does not prove a correspondence with Rust.
+
+### VProof v1
+
+The [proof kernel](../../crates/verum-proof/src/lib.rs) trusts Rust checked i32 arithmetic, memory safety and the rule definitions. Deserialization trusts serde_json and serde. Source correspondence additionally trusts the frontend, proof erasure and MIR projection. Binary correspondence trusts the local code generator, runtime archive, system linker, byte comparison and stable input files. No executable is run during checking. See [scope and future translation validation](VPROOF.md).

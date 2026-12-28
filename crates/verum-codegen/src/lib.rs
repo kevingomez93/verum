@@ -84,3 +84,8 @@ pub fn build(program: &Program, profile: Profile, output: &Path) -> io::Result<(
     let object = emit(program, profile, Emit::Object)?;
     link::executable(&object, output)
 }
+
+/// Independently relink without publishing or executing the program.
+pub fn reproduce(program: &Program, profile: Profile) -> io::Result<Vec<u8>> {
+    link::reproduce(&emit(program, profile, Emit::Object)?)
+}

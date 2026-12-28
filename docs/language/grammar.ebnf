@@ -1,4 +1,4 @@
-(* Verum v0.8.0. Terminals in quotes, { repetition }, [ optional ].
+(* Verum v0.9.0. Terminals in quotes, { repetition }, [ optional ].
    Identifier, integer, float, string, boolean and EOF come from the lexer.
    Whitespace and comments have already been removed. *)
 program      = { item | module | refinement }, EOF ;

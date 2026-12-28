@@ -730,3 +730,59 @@ fn normalized_indices_survive_value_updates() {
     )
     .compare(Some(b"42\n"), None);
 }
+
+#[test]
+fn certificates_bind_proof_program_and_binary() {
+    let case = Case::new(include_str!("../../../examples/certificate/main.vrm"));
+    let build = case.cli(&["build", "--proof", "-o", "app"]);
+    assert!(build.status.success(), "{build:?}");
+    let path = case.0.join("app.vproof");
+    let verify = || case.cli(&["verify-certificate", "app.vproof"]);
+    let out = verify();
+    assert!(out.status.success(), "{out:?}");
+    let proof = fs::read_to_string(&path).unwrap();
+    for bad in [
+        proof.replace("\"Int\": 42", "\"Int\": 0"),
+        proof.replace("value *= 7", "value *= 8"),
+        proof.replace("verum-i32-v1", "unknown"),
+        "{}".into(),
+    ] {
+        assert_ne!(bad, proof);
+        fs::write(&path, bad).unwrap();
+        assert!(!verify().status.success());
+    }
+    fs::write(&path, proof).unwrap();
+    fs::write(case.0.join("app"), b"altered").unwrap();
+    assert!(!verify().status.success());
+    assert!(
+        !case
+            .cli(&["build", "--proof", "-o", "app"])
+            .status
+            .success()
+    );
+    assert_eq!(fs::read(case.0.join("app")).unwrap(), b"altered");
+}
+#[test]
+fn erased_witness_certifies_in_release() {
+    let case = Case::new("fn main(){let p:Eq<3,1+2>=refl();println(7*6);}");
+    let build = case.cli(&["build", "--proof", "--release", "-o", "app"]);
+    assert!(build.status.success(), "{build:?}");
+    let out = case.cli(&["verify-certificate", "app.vproof"]);
+    assert!(out.status.success(), "{out:?}");
+    let result = Command::new(case.0.join("app")).output().unwrap();
+    assert_eq!(result.stdout, b"42\n");
+    assert_eq!(result.stdout, case.cli(&["run", "main.vrm"]).stdout);
+}
+#[test]
+fn unsupported_certificates_publish_nothing() {
+    for source in [
+        FIB,
+        HELLO,
+        "fn main(){let mut n:i32=2147483647;n+=1;println(n);}",
+    ] {
+        let case = Case::new(source);
+        let out = case.cli(&["build", "--proof", "-o", "app"]);
+        assert!(!out.status.success(), "{out:?}");
+        assert!(!case.0.join("app").exists() && !case.0.join("app.vproof").exists());
+    }
+}

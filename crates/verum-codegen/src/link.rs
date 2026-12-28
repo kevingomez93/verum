@@ -70,7 +70,7 @@ pub(super) fn executable(object: &[u8], output: &Path) -> io::Result<()> {
     let mut cc = Command::new("cc");
     cc.arg(obj).arg(archive);
     if cfg!(target_os = "macos") {
-        cc.arg("-Wl,-dead_strip");
+        cc.arg("-Wl,-dead_strip,-S");
     } else {
         cc.args([
             "-Wl,--gc-sections",
@@ -95,4 +95,11 @@ pub(super) fn executable(object: &[u8], output: &Path) -> io::Result<()> {
         )));
     }
     fs::rename(binary, output)
+}
+
+pub(super) fn reproduce(object: &[u8]) -> io::Result<Vec<u8>> {
+    let dir = Scratch::create(&std::env::temp_dir())?;
+    let output = dir.0.join("app");
+    executable(object, &output)?;
+    fs::read(output)
 }

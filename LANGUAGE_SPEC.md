@@ -1,6 +1,6 @@
 # Verum language specification · initial draft
 
-**Status** — v0.8.0 implements Phases 0–14, including modular contracts, checked induction for loops and direct recursion, and proof-only statements. The [project brief](docs/PROJECT_BRIEF.txt) preserves the larger collection of examples. The [EBNF grammar](docs/language/grammar.ebnf) specifies the parser's accepted forms.
+**Status** — v0.9.0 implements Phases 0–15, including modular contracts, checked induction for loops and direct recursion, and proof-only statements. The [project brief](docs/PROJECT_BRIEF.txt) preserves the larger collection of examples. The [EBNF grammar](docs/language/grammar.ebnf) specifies the parser's accepted forms.
 
 ## Lexical rules · implemented
 
@@ -347,3 +347,7 @@ Index syntax admits nonnegative integer literals, parentheses, addition and mult
 * `Eq<A,B>` is an equality witness type over closed indices. The nullary `refl()` introduction checks against the expected equality and requires identical normal forms (E0262). Witnesses can be passed explicitly. They have no eliminator that changes types or imports runtime facts into the logic.
 
 The checker synthesizes types for names, applications and unannotated literals. It propagates expected types into arguments, returns, annotated bindings and array elements. No symbolic index solving takes place. The explicit witness constructor lowers to Unit. LLVM uses an inert i1 placeholder in argument positions. The verifier rejects Fin and Eq expressions in SMT programs.
+
+## VProof v1
+
+`build --proof` requests a [finite derivation](docs/verification/VPROOF.md) for the supported MIR fragment. It appends .vproof to the executable path and refuses an existing sidecar. `verify-certificate` checks the derivation, source projection and adjacent binary. Unsupported terms and invalid derivations fail with E0501. These commands preserve the semantics of ordinary builds.

@@ -1,5 +1,9 @@
 # Changelog
 
+## v0.9.0 · 2026-12-28 · Phase 15
+
+Verum checks replayable integer proofs and compares native artifacts with a local rebuild. [Report](docs/phases/phase-15.md)
+
 ## v0.8.0 · 2026-12-28 · Phase 14
 
 Verum checks indexed vectors, finite indices and explicit equality witnesses. [Report](docs/phases/phase-14.md)

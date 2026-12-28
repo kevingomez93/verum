@@ -29,3 +29,4 @@ jobs:
           ./scripts/check-native.sh
           ./scripts/check-http.py
           ./scripts/check-verification.sh
+          ./scripts/check-certificates.sh

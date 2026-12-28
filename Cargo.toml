@@ -9,13 +9,14 @@ members = [
     "crates/verum-lexer",
     "crates/verum-mir",
     "crates/verum-parser",
+    "crates/verum-proof",
     "crates/verum-types",
     "crates/verum-verify",
 ]
 resolver = "3"
 
 [workspace.package]
-version = "0.8.0"
+version = "0.9.0"
 edition = "2024"
 rust-version = "1.93"
 publish = false

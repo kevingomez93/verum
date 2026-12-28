@@ -18,5 +18,6 @@
 | [0014](0014-async.md) | Scoped asynchronous execution | Accepted |
 | [0015](0015-http.md) | Native HTTP API | Accepted |
 | [0016](0016-indices.md) | Closed natural indices | Accepted |
+| [0017](0017-certificates.md) | Experimental proof-carrying code | Accepted |
 
 For each consequential change, add a file named `NNNN-short-title.md` and link it here. Include date, status, context, decision, alternatives, consequences and validation evidence. Use Proposed, Accepted, Rejected or Superseded. Preserve historical decisions and link both records when replacing one.

@@ -1,3 +1,4 @@
+mod certificate;
 mod files;
 use std::{
     fs,
@@ -38,6 +39,11 @@ fn cli() -> Command {
                 .arg(file.clone()),
         )
         .subcommand(
+            Command::new("verify-certificate")
+                .about("Replay an i32 MIR certificate and compare a local rebuild")
+                .arg(file.clone()),
+        )
+        .subcommand(
             Command::new("verify")
                 .about("Prove contracts and machine safety with Z3")
                 .arg(file.clone().required(false).default_value("main.vrm")),
@@ -62,6 +68,12 @@ fn cli() -> Command {
                 .about("Build a native executable for this host")
                 .arg(file.clone().required(false).default_value("main.vrm"))
                 .arg(release.clone())
+                .arg(
+                    Arg::new("proof")
+                        .long("proof")
+                        .action(ArgAction::SetTrue)
+                        .help("Write an experimental straight-line i32 MIR certificate"),
+                )
                 .arg(
                     Arg::new("output")
                         .long("output")
@@ -139,6 +151,7 @@ fn native(
     args: &ArgMatches,
     path: &Path,
     mir: &verum_mir::Program,
+    text: &str,
     out: &mut impl Write,
 ) -> io::Result<()> {
     let (profile, dir) = if args.get_flag("release") {
@@ -160,7 +173,11 @@ fn native(
     if output.exists() && output.canonicalize()? == path.canonicalize()? {
         return Err(io::Error::other("output would replace the input source"));
     }
-    verum_codegen::build(mir, profile, &output)?;
+    if args.get_flag("proof") {
+        certificate::build(mir, profile, &output, text)?;
+    } else {
+        verum_codegen::build(mir, profile, &output)?;
+    }
     writeln!(out, "Built {}", output.display())
 }
 
@@ -168,6 +185,14 @@ fn run(command: &str, args: &ArgMatches) -> io::Result<ExitCode> {
     let path = args
         .get_one::<PathBuf>("FILE")
         .expect("file required or defaulted by Clap");
+    if command == "verify-certificate" {
+        let count = certificate::verify(path)?;
+        writeln!(
+            io::stdout().lock(),
+            "Checked {count} i32 MIR proof steps. Executable matches local rebuild."
+        )?;
+        return Ok(ExitCode::SUCCESS);
+    }
     let text = fs::read_to_string(path).map_err(|e| {
         io::Error::new(
             e.kind(),
@@ -299,7 +324,7 @@ fn run(command: &str, args: &ArgMatches) -> io::Result<ExitCode> {
                             return diagnostics(&[error], "runtime");
                         }
                     }
-                    _ => native(command, args, path, &mir, &mut stdout)?,
+                    _ => native(command, args, path, &mir, file.text(), &mut stdout)?,
                 }
             }
         }

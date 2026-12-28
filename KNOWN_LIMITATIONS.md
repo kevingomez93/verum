@@ -45,3 +45,7 @@ HTTP/1 closes each connection. There is no TLS, authentication, persistence or s
 ## Closed indices
 
 No symbolic Nat parameters, value-dependent functions over runtime arguments, general type-level evaluation or unrestricted equality rewriting. Vectors and matrices use fixed inline layouts. Equality witnesses occupy a Unit placeholder until optimization. The Lean model covers the abstract evaluator and excludes compiler implementation details.
+
+## Certificates
+
+VProof v1 handles a single straight-line i32 main, Unit placeholders and integer printing. Branches, general calls, contracts and external data are excluded. Rebuilding depends on local compiler, linker, target and runtime versions. A mismatch fails closed. The proof includes source and assumes no secrecy or authenticity. Reserve a new destination for each proof build.
