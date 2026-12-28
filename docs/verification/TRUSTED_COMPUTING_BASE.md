@@ -54,3 +54,7 @@ The descriptor, worklist, sweeping, allocator, compiler-generated shadow roots a
 ### Standard library
 
 The compiler trusts the UTF-8 slice ABI, native text lifetimes, primitive signatures, serde_json and OS services. Interpreter and native code share the Rust operations. Verified scalar inputs are fresh arbitrary values even when derived from literals by a parser. Runtime range checks establish the path conditions used for refined bindings. Verification does not establish provenance, parsing success, file permissions or absence of I/O errors.
+
+### Async runtime
+
+Tokio scheduling, file workers and the scope ABI are trusted for asynchronous execution. The verifier rejects async units. A parked Verum call retains ordinary frames and roots. Tokio futures contain owned scalar or text data and cannot trace, allocate or mutate managed cells. The abstract collector model has unchanged assumptions and proves no scheduling or cancellation property.

@@ -158,8 +158,9 @@ impl Parser<'_> {
 
     fn function(&mut self) -> Result<Node<Function>> {
         let start = self.pos;
-        let proof = self.take(K::Proof);
-        let pure = self.at(K::Identifier) && self.spelling() == "pure";
+        let asynchronous = self.take(K::Async);
+        let proof = !asynchronous && self.take(K::Proof);
+        let pure = !asynchronous && self.at(K::Identifier) && self.spelling() == "pure";
         if pure {
             self.pos += 1;
         }
@@ -199,6 +200,7 @@ impl Parser<'_> {
                 generics,
                 requires,
                 ensures,
+                asynchronous,
                 pure,
                 proof,
                 decreases,

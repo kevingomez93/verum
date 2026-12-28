@@ -86,6 +86,7 @@ pub struct Arm {
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Function {
+    pub asynchronous: bool,
     pub pure: bool,
     pub proof: bool,
     pub decreases: Option<Expr>,
@@ -171,6 +172,7 @@ pub enum Expression {
     String(String),
     Group(Box<Expr>),
     Call {
+        awaited: bool,
         callee: Box<Expr>,
         args: Vec<Expr>,
     },

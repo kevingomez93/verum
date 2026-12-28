@@ -143,6 +143,8 @@ fn unsupported_reasoning_and_malformed_clauses_are_never_ignored() {
         "fn f() ensures result == 0 {}",
         "fn f(x:i32) requires x/2>0 {}",
         "fn f(x:f32){}",
+        "async fn main(){}",
+        "fn f(x:i32)->i32 ensures result==await old(x) {return x;}",
         "fn f<T>(x:T) requires true {}",
         "fn f(){g();} fn g(){f();}",
         "fn f(x:bool) {while x {println(0);}}",

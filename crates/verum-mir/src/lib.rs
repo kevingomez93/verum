@@ -111,6 +111,7 @@ impl Program {
 
 #[derive(Debug)]
 pub struct Function {
+    pub asynchronous: bool,
     pub proof: bool,
     /// Proof metadata indexed by block and position before an instruction or terminator.
     pub points: Points,

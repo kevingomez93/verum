@@ -144,7 +144,11 @@ impl Graph {
                 .find(|(name, _)| *name == n)
                 .map(|p| p.1)
                 .ok_or_else(|| unsupported(e.span, &format!("unknown specification name '{n}'")))?,
-            E::Call { callee, args } => {
+            E::Call {
+                callee,
+                args,
+                awaited: false,
+            } => {
                 let E::Name(name) = &callee.value else {
                     return Err(bad());
                 };

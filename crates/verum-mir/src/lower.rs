@@ -45,6 +45,7 @@ fn build(typed: &TypedProgram<'_>, verify: bool) -> Program {
                 b.end(Terminator::Return(None), f.value.body.span);
             }
             Function {
+                asynchronous: f.value.asynchronous,
                 proof: f.value.proof,
                 points: b.points,
                 name: instance.name.clone(),

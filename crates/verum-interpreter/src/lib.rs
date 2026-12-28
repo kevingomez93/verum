@@ -38,8 +38,18 @@ struct Frame<'a> {
     return_to: Option<Slot>,
 }
 
+impl Drop for Frame<'_> {
+    fn drop(&mut self) {
+        if self.function.asynchronous {
+            verum_runtime::tasks::vr1_async_leave();
+        }
+    }
+}
 impl<'a> Frame<'a> {
     fn new(function: &'a Function, return_to: Option<Slot>) -> Self {
+        if function.asynchronous {
+            verum_runtime::tasks::vr1_async_enter();
+        }
         Self {
             base: 0,
             function,

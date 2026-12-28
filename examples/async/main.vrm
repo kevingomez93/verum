@@ -1,0 +1,22 @@
+async fn child() -> i64 {
+    async_set("child");
+    let timer = async_after(2);
+    println(await async_join(timer));
+    return async_after(60000);
+}
+
+async fn main() {
+    let root = gc_new(42);
+    async_set("snapshot");
+    let timer = async_after(5);
+    async_set("parent");
+    let ch = async_channel();
+    let send = async_send("ready", ch);
+    println(await async_receive(ch));
+    await async_join(send);
+    let expired = await child();
+    println(async_cancel(expired), async_get());
+    println(await async_join(timer));
+    gc_collect();
+    println(gc_value(root), async_cancel(async_after(60000)));
+}

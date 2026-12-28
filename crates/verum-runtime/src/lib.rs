@@ -81,3 +81,4 @@ pub extern "C" fn vr1_file_trap(code: u32, file: u32, start: u64, end: u64) -> !
 }
 pub mod gc;
 pub mod standard;
+pub mod tasks;

@@ -33,3 +33,7 @@
 ## Standard library
 
 Collections are fixed-capacity values with public fields and no deletion or resizing. Build them through library functions to maintain their invariants. String storage, JSON and file reads have no application-specific quota. I/O is synchronous and unsandboxed. The verifier models external scalar results conservatively. It cannot prove JSON parser correctness, I/O success, string properties or the generic library itself. Programs with refinements should use the scalar primitives directly.
+
+## Asynchronous execution
+
+Only built-in jobs can run concurrently. User-defined async calls are immediately awaited. Integer handles are scope-checked at runtime and provide no isolation from other code in that scope. Cancellation cannot interrupt an already started OS file read. Tokio may use a blocking worker for filesystem operations. The executor, all Verum code and the collector remain on one thread. No async correctness proof is available.

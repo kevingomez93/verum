@@ -618,3 +618,53 @@ fn runtime_refinement_boundary() {
         }
     }
 }
+
+#[test]
+fn asynchronous_scopes_keep_roots_and_cancel_jobs() {
+    Case::new(include_str!("../../../examples/async/main.vrm")).compare(
+        Some(b"ready\nchild\nfalse parent\nsnapshot\n42 true\n"),
+        None,
+    );
+}
+#[test]
+fn asynchronous_io_failure_and_single_consumption() {
+    Case::new(
+        r#"async fn main(){
+        file_write("data", "async ✓");
+        let file = async_read("data");
+        let missing = async_read("absent");
+        println(await async_join(file),last_ok());
+        await async_join(file);
+        println(last_ok());
+        await async_join(missing);
+        println(last_ok(),async_cancel(0),async_after(-1));
+        let ch=async_channel();
+        let mut i=0;
+        while i<33 {
+            await async_join(async_send("a",ch));
+            if i==32 { println(last_ok()); }
+            i+=1;
+        }
+    }"#,
+    )
+    .compare(
+        Some("async ✓ true\nfalse\nfalse false 0\nfalse\n".as_bytes()),
+        None,
+    );
+}
+#[test]
+fn async_context_is_checked() {
+    for text in [
+        "fn main(){async_after(1);}",
+        "async fn f(){} fn main(){await f();}",
+        "async fn f(){} async fn main(){f();}",
+        "async fn main(){async_join(1);}",
+        "async fn main(){await println(1);}",
+    ] {
+        let out = Case::new(text).cli(&["check", "main.vrm"]);
+        assert!(
+            !out.status.success() && String::from_utf8_lossy(&out.stderr).contains("E0252"),
+            "{out:?}"
+        );
+    }
+}

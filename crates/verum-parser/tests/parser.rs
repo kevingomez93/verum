@@ -98,7 +98,7 @@ fn tree(expr: &Expr) -> String {
         Binary { left, op, right } => format!("({:?} {} {})", op.value, tree(left), tree(right)),
         Unary { op, operand } => format!("({:?} {})", op.value, tree(operand)),
         Group(e) => format!("(group {})", tree(e)),
-        Call { callee, args } => format!(
+        Call { callee, args, .. } => format!(
             "{}({})",
             tree(callee),
             args.iter().map(tree).collect::<Vec<_>>().join(",")
@@ -206,7 +206,7 @@ fn empty_sources_blocks_and_future_semantic_errors_are_syntactically_valid() {
 fn rejects_unsupported_or_malformed_constructs() {
     for text in [
         "let x = 1;",
-        "async fn f() {}",
+        "async fn f() { await 1; }",
         "fn f(x) {}",
         "fn f(,x: T) {}",
         "fn f() -> {}",

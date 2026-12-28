@@ -1,5 +1,9 @@
 # Changelog
 
+## v0.6.0 · 2026-12-28 · Phase 12
+
+Verum supports direct async calls and scoped Tokio tasks. [Report](docs/phases/phase-12.md)
+
 ## v0.5.0 · 2026-12-28 · Phase 11
 
 Added bounded generic collections, iterators, dynamic strings, checked JSON input, file and environment access, time, integer math and logging. [Report](docs/phases/phase-11.md)

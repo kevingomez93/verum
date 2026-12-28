@@ -72,6 +72,7 @@ pub(super) fn resolve<'a>(
 
     let aliases = catalog.aliases.clone();
     let mut r = Resolver {
+        asynchronous: false,
         functions,
         catalog,
         module: "",
@@ -92,6 +93,7 @@ pub(super) fn resolve<'a>(
     };
     for (index, node) in program.functions.iter().enumerate() {
         let f = &node.value;
+        r.asynchronous = f.asynchronous;
         r.module = &f.module;
         r.vars = &f.generics;
         r.scopes.push(BTreeMap::new());
@@ -109,6 +111,7 @@ pub(super) fn resolve<'a>(
 }
 
 struct Resolver<'a, 'e> {
+    asynchronous: bool,
     functions: BTreeMap<String, Callee>,
     catalog: &'e mut Catalog,
     module: &'a str,
@@ -365,7 +368,11 @@ impl<'a> Resolver<'a, '_> {
                 self.expr(left);
                 self.expr(right);
             }
-            Expression::Call { callee, args } => {
+            Expression::Call {
+                callee,
+                args,
+                awaited,
+            } => {
                 let target = ungroup(callee);
                 match &target.value {
                     Expression::Name(name) | Expression::Applied(name, _)
@@ -376,6 +383,23 @@ impl<'a> Resolver<'a, '_> {
                         }
                         let key = self.catalog.path(self.module, name);
                         if let Some(&id) = self.functions.get(&key) {
+                            let (must_wait, requires_scope) = match id {
+                                Callee::Function(i) => {
+                                    let a = self.hir.program.functions[i].value.asynchronous;
+                                    (a, a)
+                                }
+                                Callee::Builtin(op) => {
+                                    let n = Callee::builtin_name(op);
+                                    (
+                                        matches!(n, "async_join" | "async_receive"),
+                                        n.starts_with("async_"),
+                                    )
+                                }
+                                Callee::Println => (false, false),
+                            };
+                            if must_wait != *awaited || requires_scope && !self.asynchronous {
+                                self.errors.push(error(expr.span,"E0252","invalid asynchronous call","use await for async functions, async_join and async_receive inside async fn"));
+                            }
                             self.hir.calls.insert(expr.span, id);
                             let expected = match id {
                                 Callee::Function(i) => {
@@ -401,7 +425,7 @@ impl<'a> Resolver<'a, '_> {
                                     "check the number of arguments in this call",
                                 ));
                             }
-                        } else if !self.variant(name, expr.span) {
+                        } else if *awaited || !self.variant(name, expr.span) {
                             self.errors.push(error(
                                 target.span,
                                 "E0203",

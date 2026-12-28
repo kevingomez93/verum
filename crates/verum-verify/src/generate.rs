@@ -86,6 +86,12 @@ pub fn generate(typed: &TypedProgram<'_>) -> Result<(mir::Program, Vec<Condition
         {
             return Err(unsupported(f.span, "proof checkpoint limit"));
         }
+        if f.value.asynchronous {
+            return Err(unsupported(
+                f.span,
+                "asynchronous execution in verified scope",
+            ));
+        }
         if !f.value.generics.is_empty() {
             return Err(unsupported(f.span, "generic functions in verified scope"));
         }

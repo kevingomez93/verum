@@ -23,6 +23,9 @@ fn parse(s: &str) -> Result<Value, String> {
 }
 fn perform(name: &str, a: &str, b: &str, n: i64) -> Result<Output, String> {
     use Output::*;
+    if name.starts_with("async_") {
+        return crate::tasks::apply(name, a, n);
+    }
     Ok(match name {
         "concat" => Text(format!("{a}{b}")),
         "byte_len" => Number(a.len() as i64),
@@ -70,9 +73,9 @@ pub fn apply(name: &str, a: &str, b: &str, n: i64) -> Output {
     let result = perform(name, a, b, n);
     ERROR.with_borrow_mut(|e| *e = result.as_ref().err().cloned().unwrap_or_default());
     result.unwrap_or_else(|_| match name {
-        "file_write" | "json_number" | "unix_seconds" | "integer_sqrt" | "log_info" => {
-            Output::Number(0)
-        }
+        "async_after" | "async_read" | "async_channel" | "async_send" | "async_set"
+        | "async_cancel" | "file_write" | "json_number" | "unix_seconds" | "integer_sqrt"
+        | "log_info" => Output::Number(0),
         _ => Output::Text(String::new()),
     })
 }

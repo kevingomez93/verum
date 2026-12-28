@@ -1,21 +1,21 @@
 # Project status · 2026-12-28
 
-**Current milestone** — v0.5.0 with Phase 11 complete. Phase 12 is next.
+**Current milestone** — v0.6.0 with Phase 12 complete. Phase 13 is next.
 
-**Last completed phase** — [11 · Standard library](docs/phases/phase-11.md).
+**Last completed phase** — [12 · Scoped asynchronous execution](docs/phases/phase-12.md).
 
 ## Working features
 
-- All eleven Rust workspace packages and the CLI report 0.5.0. The first native AOT compiler remains the v0.1.0 milestone. See [version milestones](ROADMAP.md).
+- All eleven Rust workspace packages and the CLI report 0.6.0. The first native AOT compiler remains the v0.1.0 milestone. See [version milestones](ROADMAP.md).
 - `tokens`, `ast`, `check`, `mir`, `run`, `emit-llvm` and `build` remain functional. `build --release` selects LLVM O2. Debug selects O0.
 - Structs, enums, generic data and functions, specialization, exhaustive matching, `Option`, `Result`, fixed arrays, checked nested updates and inline and file modules work in both execution paths. See [ADR 0008](docs/decisions/0008-value-types.md).
 - `verify` and `emit-smt` support scalar and flat-array programs, modular function summaries, inductive loop invariants and direct recursion with a decreasing integer measure. Annotations require proofs on every CLI compilation and execution path. [ADR 0009](docs/decisions/0009-refinements.md) explains the arithmetic model. [ADR 0010](docs/decisions/0010-contracts.md) covers assertions, snapshots, ghost bindings and proof erasure.
-- 155 tests passed in each Cargo profile on macOS ARM64. Ten successful examples and three runtime traps matched the interpreter in both Verum profiles. [Phase report](docs/phases/phase-11.md)
+- 158 tests passed in each Cargo profile on macOS ARM64. Eleven successful examples and three runtime traps matched the interpreter in both Verum profiles. [Phase report](docs/phases/phase-12.md)
 - The [GitHub repository](https://github.com/kevingomez93/verum) has one workspace at the root of `main`. See [compiler checks](.github/workflows/compiler.yml).
 
 ## Broken features and blockers
 
-No known failing local tests or Phase 11 blockers. Z3 is required for proofs and full tests. Verified scopes reject mutual recursion, unproved cycles and generic functions. Aggregate layouts must be finite. Generic type parameters are unconstrained. Matching covers booleans and flat variants. Modules are one level deep. The compiler needs shared LLVM 20.1 and linking needs `cc`. Linux validation and implementation refinement proofs remain pending. See [known limitations](KNOWN_LIMITATIONS.md).
+No known failing local tests or Phase 12 blockers. Z3 is required for proofs and full tests. Verified scopes reject mutual recursion, unproved cycles and generic functions. Aggregate layouts must be finite. Generic type parameters are unconstrained. Matching covers booleans and flat variants. Modules are one level deep. The compiler needs shared LLVM 20.1 and linking needs `cc`. Linux validation and implementation refinement proofs remain pending. See [known limitations](KNOWN_LIMITATIONS.md).
 
 ## Resume
 
@@ -24,7 +24,7 @@ From the repository root on this Mac with the dependency cache available, run
 ```sh
 cat AGENTS.md STATUS.md ROADMAP.md LANGUAGE_SPEC.md ARCHITECTURE.md
 cat docs/verification/TRUSTED_COMPUTING_BASE.md docs/decisions/*.md docs/language/grammar.ebnf
-cat docs/phases/phase-11.md
+cat docs/phases/phase-12.md
 git status --short
 z3 -version
 LEAN="$PWD/target/lean419/bin/lean" ./scripts/check-gc-model.sh
@@ -41,6 +41,7 @@ VERUM_GC_STRESS=1 ./target/debug/verum run examples/gc/main.vrm
 ./target/debug/verum run examples/verified_arithmetic/main.vrm
 ./target/debug/verum check tests/verification_fail/positive.vrm || test "$?" -eq 1
 ./target/debug/verum --version
+VERUM_GC_STRESS=1 ./target/debug/verum run examples/async/main.vrm
 ./target/debug/verum run examples/stdlib/main.vrm
 VERUM_INPUT=42 ./target/debug/verum run examples/validated_input/main.vrm
 ./target/debug/verum tokens examples/hello_world/main.vrm
@@ -61,4 +62,4 @@ Expect `55` for Fibonacci, `7 14` for modules, `42 5` for verified arithmetic an
 
 ## Pending work
 
-Phase 12 of the [master plan](docs/PROJECT_BRIEF.txt) introduces async functions and a single-thread Tokio runtime. Track suspended roots and task lifetimes. The [Lean setup](docs/environment.md) is separate from Cargo.
+Phase 13 of the [master plan](docs/PROJECT_BRIEF.txt) adds a native HTTP service with request validation, bounds, shutdown and load tests.

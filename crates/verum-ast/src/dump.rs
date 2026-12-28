@@ -72,7 +72,9 @@ impl Display for Program {
                 func.span,
                 format_args!(
                     "{}Function {}",
-                    if func.value.pure {
+                    if func.value.asynchronous {
+                        "Async "
+                    } else if func.value.pure {
                         "Pure "
                     } else if func.value.proof {
                         "Proof "
@@ -307,8 +309,12 @@ fn expression(f: &mut Formatter<'_>, d: usize, expr: &Expr) -> fmt::Result {
             line(f, d, span, "Group")?;
             expression(f, d + 1, inner)
         }
-        Call { callee, args } => {
-            line(f, d, span, "Call")?;
+        Call {
+            callee,
+            args,
+            awaited,
+        } => {
+            line(f, d, span, if *awaited { "AwaitCall" } else { "Call" })?;
             expression(f, d + 1, callee)?;
             for arg in args {
                 expression(f, d + 1, arg)?;

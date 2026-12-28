@@ -1,6 +1,6 @@
 # Verum language specification · initial draft
 
-**Status** — v0.5.0 implements Phases 0–11, including modular contracts, checked induction for loops and direct recursion, and proof-only statements. The [project brief](docs/PROJECT_BRIEF.txt) preserves the larger collection of examples. The [EBNF grammar](docs/language/grammar.ebnf) specifies the parser's accepted forms.
+**Status** — v0.6.0 implements Phases 0–12, including modular contracts, checked induction for loops and direct recursion, and proof-only statements. The [project brief](docs/PROJECT_BRIEF.txt) preserves the larger collection of examples. The [EBNF grammar](docs/language/grammar.ebnf) specifies the parser's accepted forms.
 
 ## Lexical rules · implemented
 
@@ -294,7 +294,7 @@ A goal is Proven only when Z3 reports unsatisfiability of the path assumptions a
 
 ## Later extensions and exclusions
 
-Planned extensions include traits, closures, async functions and managed storage. Indexed vectors, `Fin<N>`, equality and explicit proofs come after normalization and termination rules are specified.
+Planned extensions include traits, closures and resizable collections. Indexed vectors, `Fin<N>`, equality and explicit proofs come after normalization and termination rules are specified.
 
 The initial design excludes implicit nulls, implicit unsafe pointer manipulation, undefined overflow, unrestricted reflection, implicit mutable globals and unchecked memory access. Isolate future FFI and unsafe operations behind documented boundaries. Open language decisions include managed value representation, aliasing and concurrency.
 
@@ -321,3 +321,11 @@ A root `mod std;` loads a sibling std.vrm if present, then falls back on the [em
 String primitives include `concat`, `byte_len`, `char_count` (Unicode scalars) and `int_string` (i64). Use `json_quote` to serialize a String and `json_encode` to parse and reserialize JSON text. `json_field` returns encoded JSON for a named field. `json_number` and `json_text` require a JSON i64 and string respectively. The Result wrappers are `std::field`, `std::decode_int` and `std::decode_string`. The JSON parser uses serde_json Value semantics, including last duplicate field wins and finite binary64 conversion for floating numbers. Validate schema and ranges separately.
 
 `std::read` and `std::write` use whole UTF-8 files. Write creates or truncates. `std::env` reads Unicode environment variables. `std::sqrt` returns floor square root of a nonnegative i64. `unix_seconds()` returns Unix time and `log_info(text)` writes to stderr. Primitive failure sets a message and returns empty text, zero or false. Inspect `last_error()` or `last_ok()` immediately, before another standard operation resets status. Prefer the Result wrappers. No program may infer a refinement from parsing alone. The verifier models every standard scalar result as fresh and unconstrained. See [the guarded conversion](examples/validated_input/main.vrm).
+
+## Async functions and scoped operations
+
+An `async fn` can be the entry point. Other calls to async functions require `await f(args)` inside an async function. The result has the declared return type. Arguments evaluate before entry. Each invocation has a fresh local String and a separate set of jobs and channels. Returning cancels and drains remaining jobs. E0252 rejects incorrect await placement and asynchronous primitives in synchronous functions. Async verification is unsupported.
+
+`async_after(ms)`, `async_read(path)` and `async_send(text, channel)` schedule jobs and return positive i64 handles. Timers accept 0 through 86400000 milliseconds. `await async_join(id)` consumes a handle and returns a String containing the timer's captured local value, UTF-8 file contents or an empty send acknowledgement. `async_cancel(id)` consumes an existing job and requests cancellation, including completed jobs that have yet to be joined. It cannot undo effects. A handle from a different invocation or a consumed handle fails. Use `last_ok()` or `last_error()` immediately.
+
+`async_channel()` returns a handle to a FIFO for 32 strings. A send fails if the channel is full when the job executes. `await async_receive(channel)` waits up to five seconds. `async_get()` and `async_set(text)` access the current invocation's local value. Jobs progress when an await drives the executor. User-defined functions are awaited directly. There is no detached user task or parallel Verum code.

@@ -46,6 +46,7 @@ impl Parser<'_> {
                 left = self.node(
                     start,
                     Expression::Call {
+                        awaited: false,
                         callee: Box::new(left),
                         args,
                     },
@@ -221,6 +222,28 @@ impl Parser<'_> {
                 )?;
                 height += inner_height;
                 Expression::Group(Box::new(inner))
+            }
+            K::Await => {
+                self.pos += 1;
+                let (inner, h) = self.pratt(PREFIX, depth + 1)?;
+                height += h;
+                let Expression::Call {
+                    callee,
+                    args,
+                    awaited: false,
+                } = inner.value
+                else {
+                    return Err(self.error(
+                        "E0103",
+                        "await requires a call",
+                        "write await f(arguments)",
+                    ));
+                };
+                Expression::Call {
+                    callee,
+                    args,
+                    awaited: true,
+                }
             }
             K::Plus | K::Minus | K::Bang => {
                 let value = match self.kind() {

@@ -15,5 +15,6 @@
 | [0011](0011-managed-heap.md) | Precise single-mutator collector and root ABI | Accepted |
 | [0012](0012-finite-heap.md) | Finite heap model and refinement plan | Accepted |
 | [0013](0013-standard-library.md) | Embedded standard library and input validation | Accepted |
+| [0014](0014-async.md) | Scoped asynchronous execution | Accepted |
 
 For each consequential change, add a file named `NNNN-short-title.md` and link it here. Include date, status, context, decision, alternatives, consequences and validation evidence. Use Proposed, Accepted, Rejected or Superseded. Preserve historical decisions and link both records when replacing one.

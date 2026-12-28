@@ -58,6 +58,9 @@ impl Display for Program {
             if index != 0 {
                 writeln!(f)?;
             }
+            if function.asynchronous {
+                write!(f, "async ")?;
+            }
             write!(f, "fn {}(", function.name)?;
             for i in 0..function.arity {
                 if i != 0 {

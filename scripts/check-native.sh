@@ -15,7 +15,7 @@ for mode in debug release; do
     if [ "$mode" = release ]; then set -- --release; fi
     out=target/verum/phase6/$mode
     mkdir -p "$out"
-    for example in hello_world fibonacci loops values modules stdlib; do
+    for example in hello_world fibonacci loops values modules stdlib async; do
         src=examples/$example/main.vrm
         app=$out/$example
         "$compiler" run --max-steps 10000 "$src" >"$app.expected"

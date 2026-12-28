@@ -95,3 +95,5 @@ Test each stage against its own input representation. Add snapshots for syntax a
 The [Lean collector](proofs/gc/Collector.lean) is independent of Cargo, Z3 and the runtime. [ADR 0012](docs/decisions/0012-finite-heap.md) defines the abstract state and refinement obligations.
 
 [ADR 0013](docs/decisions/0013-standard-library.md) extends ABI v1 with vr1_std (operation name, two UTF-8 slices and an i64 to a pointer and i64 pair) and vr1_equal (two slices to i32). String results use byte length. Scalar results use a null pointer and value bits. Both engines dispatch to verum-runtime. The embedded source goes through the ordinary module pipeline.
+
+[ADR 0014](docs/decisions/0014-async.md) adds async flags to AST and MIR, validates direct awaits during resolution and emits `vr1_async_enter` and `vr1_async_leave` around each async frame. Interpreter frame teardown performs the same cleanup on errors. Scope operations use vr1_std. Tokio's executor polls jobs while the Verum stack is parked.

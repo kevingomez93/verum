@@ -1,4 +1,4 @@
-(* Verum v0.5.0. Terminals in quotes, { repetition }, [ optional ].
+(* Verum v0.6.0. Terminals in quotes, { repetition }, [ optional ].
    Identifier, integer, float, string, boolean and EOF come from the lexer.
    Whitespace and comments have already been removed. *)
 program      = { item | module | refinement }, EOF ;
@@ -7,7 +7,7 @@ module       = ("mod" | "module"), identifier, (";" | "{", { item }, "}") ;
 item         = function | struct | enum | import ;
 import       = "use", path, ";" ;
 path         = identifier, { "::", identifier } ;
-function     = [ "pure" | "proof" ], "fn", identifier, [ generics ], "(", [ parameters ], ")", [ "->", type ],
+function     = [ "pure" | "proof" | "async" ], "fn", identifier, [ generics ], "(", [ parameters ], ")", [ "->", type ],
                { "requires", expression }, { "ensures", expression }, [ "decreases", expression ], block ;
 parameters   = parameter, { ",", parameter }, [ "," ] ;
 parameter    = identifier, ":", type ;
@@ -42,7 +42,7 @@ equality     = comparison, { ( "==" | "!=" ), comparison } ;
 comparison   = sum, { ( "<" | "<=" | ">" | ">=" ), sum } ;
 sum          = product, { ( "+" | "-" ), product } ;
 product      = unary, { ( "*" | "/" | "%" ), unary } ;
-unary        = ( "-" | "+" | "!" ), unary | postfix ;
+unary        = ( "-" | "+" | "!" ), unary | "await", primary, { projection }, "(", [ arguments ], ")" | postfix ;
 postfix      = primary, { "(", [ arguments ], ")" | projection } ;
 projection   = ".", identifier | "[", expression, "]" ;
 arguments    = expression, { ",", expression }, [ "," ] ;
