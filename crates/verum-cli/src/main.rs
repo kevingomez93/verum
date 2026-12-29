@@ -1,5 +1,9 @@
 mod certificate;
 mod files;
+mod format;
+mod ide;
+mod lsp;
+mod package;
 use std::{
     fs,
     io::{self, BufWriter, Write},
@@ -28,6 +32,18 @@ fn cli() -> Command {
         .after_help("Prove it. Compile it. Run it.")
         .arg_required_else_help(true)
         .disable_help_subcommand(true)
+        .subcommand(Command::new("lsp").about("Serve the language server over stdio"))
+        .subcommand(
+            Command::new("fmt")
+                .about("Format a Verum source file")
+                .arg(file.clone())
+                .arg(
+                    Arg::new("check")
+                        .long("check")
+                        .action(ArgAction::SetTrue)
+                        .help("Check formatting without modifying the file"),
+                ),
+        )
         .subcommand(
             Command::new("tokens")
                 .about("Print tokens and UTF-8 byte ranges for a Verum source file")
@@ -46,7 +62,7 @@ fn cli() -> Command {
         .subcommand(
             Command::new("verify")
                 .about("Prove contracts and machine safety with Z3")
-                .arg(file.clone().required(false).default_value("main.vrm")),
+                .arg(file.clone().required(false).default_value(package::entry())),
         )
         .subcommand(
             Command::new("emit-smt")
@@ -66,7 +82,7 @@ fn cli() -> Command {
         .subcommand(
             Command::new("build")
                 .about("Build a native executable for this host")
-                .arg(file.clone().required(false).default_value("main.vrm"))
+                .arg(file.clone().required(false).default_value(package::entry()))
                 .arg(release.clone())
                 .arg(
                     Arg::new("proof")
@@ -92,7 +108,11 @@ fn cli() -> Command {
         .subcommand(
             Command::new("run")
                 .about("Execute a checked Verum file with the MIR interpreter")
-                .arg(file)
+                .arg(if Path::new("Verum.toml").is_file() {
+                    file.required(false).default_value("main.vrm")
+                } else {
+                    file
+                })
                 .arg(
                     Arg::new("max-steps")
                         .long("max-steps")
@@ -123,7 +143,7 @@ fn cli() -> Command {
             }
         });
     }
-    cli
+    package::commands(cli)
 }
 
 fn report(
@@ -168,13 +188,23 @@ fn native(
         .unwrap_or_else(|| {
             Path::new("target/verum")
                 .join(dir)
-                .join(path.file_stem().unwrap())
+                .join(if package::is_library(path) {
+                    "lib.o".into()
+                } else {
+                    path.file_stem().unwrap().to_os_string()
+                })
         });
     if output.exists() && output.canonicalize()? == path.canonicalize()? {
         return Err(io::Error::other("output would replace the input source"));
     }
     if args.get_flag("proof") {
         certificate::build(mir, profile, &output, text)?;
+    } else if package::is_library(path)
+        || (args.get_one::<PathBuf>("output").is_none() && Path::new("Verum.toml").is_file())
+    {
+        if package::build(mir, profile, &output, package::is_library(path))? {
+            return writeln!(out, "Cached {}", output.display());
+        }
     } else {
         verum_codegen::build(mir, profile, &output)?;
     }
@@ -182,6 +212,35 @@ fn native(
 }
 
 fn run(command: &str, args: &ArgMatches) -> io::Result<ExitCode> {
+    if command == "lsp" {
+        lsp::serve()?;
+        return Ok(ExitCode::SUCCESS);
+    }
+    if command == "fmt" {
+        let path = args
+            .get_one::<PathBuf>("FILE")
+            .expect("file required by Clap");
+        let source = fs::read_to_string(path)?;
+        let Some(formatted) = format::format(&source) else {
+            let file = SourceFile::new(FileId(0), source);
+            let parsed = parse(&file, &lex(&file));
+            if !parsed.errors.is_empty() {
+                return report(path, &file, &parsed.errors, "syntax");
+            }
+            return Err(io::Error::other("formatting would change tokenization"));
+        };
+        if formatted != source {
+            if args.get_flag("check") {
+                eprintln!("{} needs formatting", path.display());
+                return Ok(ExitCode::FAILURE);
+            }
+            fs::write(path, formatted)?;
+        }
+        return Ok(ExitCode::SUCCESS);
+    }
+    if let Some(exit) = package::dispatch(command, args)? {
+        return Ok(exit);
+    }
     let path = args
         .get_one::<PathBuf>("FILE")
         .expect("file required or defaulted by Clap");

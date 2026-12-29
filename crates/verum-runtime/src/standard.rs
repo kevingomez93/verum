@@ -43,6 +43,9 @@ fn perform(name: &str, a: &str, b: &str, n: i64) -> Result<Output, String> {
         return crate::tasks::apply(name, a, n);
     }
     Ok(match name {
+        "stdin_line" => Text(crate::data::input_line()?),
+        "pg_query" => Text(crate::data::postgres(a, b)?),
+        "csv_field" => Text(crate::data::csv_field(a, n)?),
         "concat" => Text(format!("{a}{b}")),
         "byte_len" => Number(a.len() as i64),
         "char_count" => Number(a.chars().count() as i64),

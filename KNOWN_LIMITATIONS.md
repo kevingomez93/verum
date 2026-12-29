@@ -9,8 +9,8 @@
 - Per-function analysis limits include 512 scalar symbols including abstract inputs, 2,048 slots per frame, 32 frames, 64 pending paths, 16,384 steps, 32,768 graph nodes 1,024 source proof checkpoints and 1,024 goals. Path growth is exponential in the worst case. The compiler rejects excessive analyses as Unsupported. Exact predicate arithmetic is limited to 512 bits.
 - Z3 is external and trusted. The time budget applies per goal, including process overhead. A second query retrieves values after sat when possible. No total verification deadline is imposed. A missing solver, malformed answer or timeout cannot authorize a required goal. A contradictory function domain can give vacuous proofs. Check domain feasibility separately.
 
-- See `verum --help` for commands. AST output confirms syntax only. Execution uses the reference interpreter or a native host executable. There is no package manager.
-- One compilation unit consists of a root file and explicitly declared sibling or inline modules. Imports name one function or data type. Nested modules, visibility controls, reexports and package lookup are unsupported. Calls must name functions or constructors. First-class functions and casts are unsupported. `run`, `emit-llvm` and `build` require `main`. Built-ins include `println` and managed node operations. There is no input API.
+- See `verum --help` for commands. AST output confirms syntax only. Execution uses the reference interpreter or a native host executable.
+- One compilation unit consists of a root file and explicitly declared sibling or inline modules. Imports name one function or data type. Nested modules, visibility controls and reexports are unsupported. Calls must name functions or constructors. First-class functions and casts are unsupported. `run` and `emit-llvm` require `main`; package builds also support `lib.vrm`. Built-ins include `println` and managed node operations. There is no input API.
 - The interpreter caps the stack at 4,096 frames including `main`. Each frame allocates space for all local and temporary slots. There is no tail-call optimization, memory quota or output quota. Use `--max-steps` to bound MIR operations. By default there is no step limit. The interpreter provides no sandbox.
 - Initialization analysis accounts for control flow and literal boolean conditions. It does not solve predicates or infer correlations between separate conditions. It can reject programs whose safety needs such reasoning. All branches and operands receive static checks.
 - Static evaluation covers integer constant subexpressions and immutable constant initializers. Dynamic integer checks trap at execution time. Float operations may produce infinities or NaNs. NaN payloads and native representations are unspecified.
@@ -49,3 +49,35 @@ No symbolic Nat parameters, value-dependent functions over runtime arguments, ge
 ## Certificates
 
 VProof v1 handles a single straight-line i32 main, Unit placeholders and integer printing. Branches, general calls, contracts and external data are excluded. Rebuilding depends on local compiler, linker, target and runtime versions. A mismatch fails closed. The proof includes source and assumes no secrecy or authenticity. Reserve a new destination for each proof build.
+
+## Local packages
+
+Dependencies use local paths and a single module namespace. Remote registries,
+multiple versions of one package and a public native library ABI are outside
+the current design. A library object includes only functions instantiated
+in that compilation. Cache entries save linking, while the compiler still
+checks source and generates an object. Absolute dependency paths tie a lock
+to the original location. The cache assumes a trusted local project.
+
+
+## Editor tools
+
+Navigation requires successful name and type checking. Rename is limited to
+one file and refuses untracked occurrences, including some specification
+references. Completion during incomplete edits uses lexical declarations.
+The server runs verification synchronously and can delay responses on large
+programs. The VS Code client implements a limited LSP feature set.
+
+## Stable release boundaries
+
+PostgreSQL queries spawn psql per call. The caller must trust SQL scripts and
+the local executable. Parameters may be visible to other local processes.
+The example API has no authentication and binds to loopback. The scheduler
+has no durable queue or cross-process idempotency. CSV input is line-based
+and excludes embedded newlines.
+
+The benchmark cache measures reuse of linked outputs. Frontend checking and
+code generation still run on a cache hit. Benchmark results are single-host
+observations. The native compiler and collector implementation have no
+end-to-end formal correctness proof. See the
+[assurance review](docs/verification/RELEASE_ASSURANCE.md).

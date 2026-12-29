@@ -1,0 +1,59 @@
+// Two file jobs run concurrently. A failed primary is retried against a replica.
+// Completed IDs are recorded for idempotency within this process.
+fn primary(id: i32) -> String {
+    if id == 1 { return "examples/scheduler/input/1.txt"; }
+    if id == 2 { return "examples/scheduler/input/primary-2.txt"; }
+    return "examples/scheduler/input/4.txt";
+}
+fn replica(id: i32) -> String {
+    if id == 2 { return "examples/scheduler/input/2.txt"; }
+    return primary(id);
+}
+async fn finish(id: i32, initial: String, success: bool) -> i64 {
+    let mut raw = initial;
+    if !success {
+        println("retry", id, 1);
+        let retry = async_read(replica(id));
+        raw = await async_join(retry);
+        if !last_ok() { println("failed", id); return 0; }
+        let value = json_number(raw);
+        if !last_ok() { println("invalid", id); return 0; }
+        println("completed", id, 2, value);
+        return 2;
+    }
+    let value = json_number(raw);
+    if !last_ok() { println("invalid", id); return 0; }
+    println("completed", id, 1, value);
+    return 1;
+}
+async fn main() {
+    let ids = [1, 2, 2, 4];
+    let mut history: [i64; 4] = [0, 0, 0, 0];
+    let mut cursor = 0;
+    while cursor < 4 {
+        let a = ids[cursor];
+        let b = ids[cursor + 1];
+        let worker_a = async_read(primary(a));
+        let worker_b = async_read(primary(b));
+        if history[a - 1] > 0 {
+            async_cancel(worker_a);
+            println("duplicate", a);
+        } else {
+            let raw = await async_join(worker_a);
+            let success = last_ok();
+            let ok = await finish(a, raw, success);
+            history[a - 1] = ok;
+        }
+        if history[b - 1] > 0 {
+            async_cancel(worker_b);
+            println("duplicate", b);
+        } else {
+            let raw = await async_join(worker_b);
+            let success = last_ok();
+            let ok = await finish(b, raw, success);
+            history[b - 1] = ok;
+        }
+        cursor += 2;
+    }
+    println("history", history[0], history[1], history[2], history[3]);
+}

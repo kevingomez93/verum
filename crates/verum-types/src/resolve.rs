@@ -86,6 +86,7 @@ pub(super) fn resolve<'a>(
             locals: Vec::new(),
             names: BTreeMap::new(),
             calls: BTreeMap::new(),
+            call_targets: BTreeMap::new(),
             constructors: BTreeMap::new(),
             explicit: BTreeMap::new(),
             patterns: BTreeMap::new(),
@@ -401,6 +402,7 @@ impl<'a> Resolver<'a, '_> {
                                 self.errors.push(error(expr.span,"E0254","invalid asynchronous call","use await for async functions, async_join and async_receive inside async fn"));
                             }
                             self.hir.calls.insert(expr.span, id);
+                            self.hir.call_targets.insert(expr.span, target.span);
                             let expected = match id {
                                 Callee::Function(i) => {
                                     let count = self.hir.signatures[i].params.len();

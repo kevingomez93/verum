@@ -57,27 +57,35 @@ fn signed(t: Type) -> bool {
 
 #[derive(Default)]
 struct Emitter {
+    library: bool,
     body: String,
     literals: BTreeMap<String, usize>,
     intrinsics: BTreeSet<String>,
     next: usize,
 }
 
-pub(super) fn lower(program: &Program) -> io::Result<String> {
-    let main = program
-        .functions()
-        .iter()
-        .position(|f| f.name == "main")
-        .ok_or_else(|| io::Error::other("[E0300] missing entry point: define fn main()"))?;
-    let mut e = Emitter::default();
+pub(super) fn lower(program: &Program, library: bool) -> io::Result<String> {
+    let main = program.functions().iter().position(|f| f.name == "main");
+    if !library && main.is_none() {
+        return Err(io::Error::other(
+            "[E0300] missing entry point: define fn main()",
+        ));
+    }
+    let mut e = Emitter {
+        library,
+        ..Emitter::default()
+    };
     for (index, f) in program.functions().iter().enumerate() {
         e.function(index, f);
     }
-    writeln!(
-        e.body,
-        "define i32 @main() {{\n  call i1 @v{main}()\n  ret i32 0\n}}"
-    )
-    .unwrap();
+    if !library {
+        let main = main.unwrap();
+        writeln!(
+            e.body,
+            "define i32 @main() {{\n  call i1 @v{main}()\n  ret i32 0\n}}"
+        )
+        .unwrap();
+    }
     let mut module = String::from(ABI);
     // Emit only concrete layouts reachable from executable functions.
     for (id, l) in program.concrete_layouts() {
@@ -137,8 +145,9 @@ impl Emitter {
             .collect::<Vec<_>>();
         writeln!(
             self.body,
-            "define internal {ret} @v{index}({}) {{\nentry:",
-            params.join(", ")
+            "define {linkage}{ret} @v{index}({}) {{\nentry:",
+            params.join(", "),
+            linkage = if self.library { "" } else { "internal " },
         )
         .unwrap();
         if f.asynchronous {

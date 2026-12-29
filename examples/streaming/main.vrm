@@ -1,0 +1,24 @@
+// One CSV record per physical line, with a name and a non-negative count.
+fn main() {
+    let mut total: i64 = 0;
+    let mut accepted: i64 = 0;
+    let mut rejected: i64 = 0;
+    let mut line = stdin_line();
+    while last_ok() {
+        let name = csv_field(line, 0);
+        let name_ok = last_ok();
+        let raw = csv_field(line, 1);
+        let field_ok = last_ok();
+        let count = json_number(raw);
+        let number_ok = last_ok();
+        if name_ok && field_ok && number_ok && count >= 0 && count <= 1000000 && total <= 1000000000 {
+            total += count;
+            accepted += 1;
+            println(concat("{\"name\":", concat(json_quote(name), concat(",\"count\":", concat(int_string(count), "}")))));
+        } else {
+            rejected += 1;
+        }
+        line = stdin_line();
+    }
+    println(concat("{\"accepted\":", concat(int_string(accepted), concat(",\"rejected\":", concat(int_string(rejected), concat(",\"total\":", concat(int_string(total), "}")))))));
+}

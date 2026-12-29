@@ -1,0 +1,18 @@
+fn main() {
+    let a = json_number(stdin_line());
+    if !last_ok() { println("invalid first operand"); return; }
+    let op = stdin_line();
+    if !last_ok() { println("missing operator"); return; }
+    let b = json_number(stdin_line());
+    if !last_ok() { println("invalid second operand"); return; }
+    if a < -1000000 || a > 1000000 || b < -1000000 || b > 1000000 {
+        println("operand out of range"); return;
+    }
+    if op == "+" { println(a + b); }
+    else if op == "-" { println(a - b); }
+    else if op == "*" { println(a * b); }
+    else if op == "/" {
+        if b == 0 { println("division by zero"); return; }
+        println(a / b);
+    } else { println("unknown operator"); }
+}

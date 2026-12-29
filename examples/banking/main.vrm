@@ -1,0 +1,36 @@
+// Inputs are bounded so executable arithmetic fits i64.
+fn debit(balance: i64, amount: i64) -> i64
+    requires balance >= 0 && balance <= 1000000
+    requires amount >= 0 && amount <= balance
+    ensures result >= 0
+    ensures result + amount == balance
+{
+    return balance - amount;
+}
+
+fn credit(balance: i64, amount: i64) -> i64
+    requires balance >= 0 && balance <= 1000000
+    requires amount >= 0 && amount <= 1000000
+    ensures result >= 0
+    ensures result == balance + amount
+{
+    return balance + amount;
+}
+
+proof fn conservation(a: i64, b: i64, n: i64)
+    requires a >= 0 && b >= 0 && n >= 0 && n <= a
+    ensures (a - n) + (b + n) == a + b
+{
+    assert (a - n) + (b + n) == a + b;
+}
+
+fn main() {
+    let a = 100;
+    let b = 20;
+    let n = 35;
+    proof conservation(a, b, n);
+    let left = debit(a, n);
+    let right = credit(b, n);
+    assert left + right == a + b;
+    println(left, right);
+}

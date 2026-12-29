@@ -1,0 +1,68 @@
+// SQL scripts are trusted constants. Values use psql literal parameters.
+fn respond_error(status: i64, message: String) {
+    http_respond(concat("{\"error\":", concat(json_quote(message), "}")), status);
+}
+
+fn id_params(id: i64) -> String {
+    return concat("[", concat(json_quote(int_string(id)), "]"));
+}
+
+fn handle() -> bool {
+    http_set_header("content-type", "application/json");
+    if http_route("POST", "/shutdown") {
+        http_respond("{\"stopping\":true}", 200);
+        return false;
+    }
+    let mut response = "";
+    if http_route("GET", "/items") {
+        response = pg_query("SELECT coalesce(json_agg(row_to_json(t)), '[]'::json) FROM (SELECT id, name FROM verum_items ORDER BY id) t;", "[]");
+    } else if http_route("POST", "/items") {
+        let raw = http_body();
+        let field = json_field(raw, "name");
+        if !last_ok() { respond_error(400, "invalid JSON"); return true; }
+        let name = json_text(field);
+        if !last_ok() || byte_len(name) < 1 || byte_len(name) > 100 {
+            respond_error(422, "invalid name"); return true;
+        }
+        let params = concat("[", concat(json_quote(name), "]"));
+        response = pg_query("BEGIN; WITH x AS (INSERT INTO verum_items(name) VALUES (:'p1') RETURNING id, name) SELECT row_to_json(x) FROM x; COMMIT;", params);
+        if last_ok() {
+            log_info("{\"event\":\"item.created\"}");
+            http_respond(response, 201); return true;
+        }
+    } else if http_route("GET", "/items/:id") || http_route("PUT", "/items/:id") || http_route("DELETE", "/items/:id") {
+        let id = json_number(http_param("id"));
+        if !last_ok() || id <= 0 { respond_error(400, "invalid id"); return true; }
+        // Route tests reset captures, so test the method again before using them.
+        if http_route("GET", "/items/:id") {
+            response = pg_query("SELECT coalesce((SELECT row_to_json(t) FROM (SELECT id, name FROM verum_items WHERE id = :'p1'::bigint) t), 'null'::json);", id_params(id));
+        } else if http_route("DELETE", "/items/:id") {
+            response = pg_query("BEGIN; WITH x AS (DELETE FROM verum_items WHERE id = :'p1'::bigint RETURNING id, name) SELECT coalesce((SELECT row_to_json(x) FROM x), 'null'::json); COMMIT;", id_params(id));
+        } else {
+            let raw = http_body();
+            let field = json_field(raw, "name");
+            if !last_ok() { respond_error(400, "invalid JSON"); return true; }
+            let name = json_text(field);
+            if !last_ok() || byte_len(name) < 1 || byte_len(name) > 100 {
+                respond_error(422, "invalid name"); return true;
+            }
+            let params = concat("[", concat(json_quote(int_string(id)), concat(",", concat(json_quote(name), "]"))));
+            response = pg_query("BEGIN; WITH x AS (UPDATE verum_items SET name = :'p2' WHERE id = :'p1'::bigint RETURNING id, name) SELECT coalesce((SELECT row_to_json(x) FROM x), 'null'::json); COMMIT;", params);
+        }
+        if last_ok() && response == "null" { respond_error(404, "not found"); return true; }
+    } else { respond_error(404, "not found"); return true; }
+    if !last_ok() { log_info("{\"event\":\"database.error\"}"); respond_error(500, "database error"); }
+    else { http_respond(response, 200); }
+    return true;
+}
+
+fn main() {
+    pg_query("CREATE TABLE IF NOT EXISTS verum_items (id bigserial PRIMARY KEY, name text NOT NULL CHECK (octet_length(name) BETWEEN 1 AND 100));", "[]");
+    if !last_ok() { println("database initialization failed"); return; }
+    let address = http_listen("127.0.0.1:0");
+    if !last_ok() { println("listen failed"); return; }
+    println(address);
+    let mut running = true;
+    while running && http_next() { running = handle(); }
+    http_stop();
+}

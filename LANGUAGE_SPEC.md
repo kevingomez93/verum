@@ -1,6 +1,6 @@
-# Verum language specification · initial draft
+# Verum language specification · v1.0.0
 
-**Status** — v0.9.0 implements Phases 0–15, including modular contracts, checked induction for loops and direct recursion, and proof-only statements. The [project brief](docs/PROJECT_BRIEF.txt) preserves the larger collection of examples. The [EBNF grammar](docs/language/grammar.ebnf) specifies the parser's accepted forms.
+**Status** — v1.0.0 implements Phases 0–19, including modular contracts, checked induction for loops and direct recursion, and proof-only statements. The [project brief](docs/PROJECT_BRIEF.txt) preserves the larger collection of examples. The [EBNF grammar](docs/language/grammar.ebnf) specifies the parser's accepted forms.
 
 ## Lexical rules · implemented
 
@@ -163,7 +163,7 @@ Use `[T; N]` with a nonnegative decimal literal length and `[a, b, c]` for const
 
 ## Execution · implemented
 
-Verum source uses UTF-8 in `.vrm` files. The package manifest will be `Verum.toml`. Functions use `fn`, typed parameters, an optional `->` return type and brace-delimited blocks. A program starts at a parameterless `main` returning `Unit`. Expressions evaluate left to right. Boolean `&&` and `||` short-circuit. Conditions require `bool`.
+Verum source uses UTF-8 in `.vrm` files. The package manifest is `Verum.toml`. Functions use `fn`, typed parameters, an optional `->` return type and brace-delimited blocks. A program starts at a parameterless `main` returning `Unit`. Expressions evaluate left to right. Boolean `&&` and `||` short-circuit. Conditions require `bool`.
 
 ```text
 fn add(a: i32, b: i32) -> i32 {
@@ -351,3 +351,70 @@ The checker synthesizes types for names, applications and unannotated literals. 
 ## VProof v1
 
 `build --proof` requests a [finite derivation](docs/verification/VPROOF.md) for the supported MIR fragment. It appends .vproof to the executable path and refuses an existing sidecar. `verify-certificate` checks the derivation, source projection and adjacent binary. Unsupported terms and invalid derivations fail with E0501. These commands preserve the semantics of ordinary builds.
+
+## Local packages and workspaces
+
+The CLI reads `Verum.toml` in the current directory. A package declares
+`[package]` with a name, semantic version and edition `2026`. Names
+start with an ASCII letter or underscore. Hyphens in package names become
+underscores in module names. Under `[dependencies]`, each entry names a
+local directory and a semver requirement, for example
+`math = { path = "../math", version = "^0.1.0" }`. Each dependency supplies
+`lib.vrm`. The package library is available under its own name to applications and tests.
+All resolved libraries share the module namespace and can be
+imported with `use math::name;`. Inline module conflicts, cycles and
+incompatible versions fail.
+
+`verum new DIR` creates a package in a new directory. `verum init` creates
+a manifest in the current directory and preserves existing source files.
+`verum add PATH [--require REQ]` and `verum remove NAME` update the manifest
+and lock. `verum update` refreshes the lock after local changes. A missing
+lock is created on first load. A stale lock rejects compilation until updated.
+The lock is deterministic JSON containing dependency versions and SHA-256
+fingerprints of their manifests and library sources.
+
+A workspace manifest contains `[workspace]
+members = ["app", "math"]`.
+Build, test and update visit members in listed order. A package build defaults
+to `main.vrm`, or `lib.vrm` when no main file exists. Applications produce
+native executables and libraries produce relocatable objects. A library
+object's symbol names are private to the compiler. Test runs each
+`tests/*.vrm` program in sorted order and stops on failure.
+
+Builds without an explicit output cache their native result under
+`target/verum/<profile>/`. The cache checks the compiler, linker version,
+emitted object and output digest. Checking, verification and object generation
+run on every build. Use relative dependency paths for movable workspaces.
+
+
+## Developer tools
+
+The formatter preserves the token stream and refuses invalid syntax.
+The language server exposes compiler diagnostics and resolved source spans
+through LSP. Its editor results do not authorize execution or replace
+verification. See the [editor guide](docs/editor.md) for commands, supported
+operations and rename restrictions.
+
+## Input and PostgreSQL operations
+
+`stdin_line() -> String` reads one physical UTF-8 line, removing its
+line ending. End of input and read errors set `last_ok()` to false.
+`csv_field(record, index) -> String` extracts a zero-based field, supporting
+quoted commas and doubled quotes. Embedded newlines are outside this interface.
+Malformed records and missing fields set the error status.
+
+`pg_query(sql, params) -> String` runs a trusted SQL script using the local
+psql executable. The second argument is a JSON array of up to four strings.
+Use psql's `:'p1'` through `:'p4'` literal syntax for values. Connection
+settings come from the PostgreSQL environment. The result is trimmed text
+from standard output. A failed command sets the error status. SQL scripts
+can include transactions. Scripts and psql commands must be trusted.
+Parameters may be visible in process arguments. These operations have
+external effects and are outside source-level proofs.
+
+## Version compatibility
+
+Version 1.x preserves documented syntax, source behavior and CLI contracts.
+Internal Rust APIs, private runtime ABI, debugging dumps, experimental
+VProof and editor extensions may change. See the
+[release assurance review](docs/verification/RELEASE_ASSURANCE.md).

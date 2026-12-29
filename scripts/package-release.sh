@@ -12,7 +12,8 @@ tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT
 mkdir "$tmp/$name"
 cp "$cli" README.md LANGUAGE_SPEC.md KNOWN_LIMITATIONS.md "$tmp/$name/"
-cp -R examples "$tmp/$name/"
+cp -R docs editors "$tmp/$name/"
+tar --exclude=target -cf - examples | tar -xf - -C "$tmp/$name"
 binary="$tmp/$name/verum"
 if otool -L "$binary" | grep -q '/opt/homebrew/opt/llvm/lib/libLLVM.dylib'; then
     install_name_tool -change /opt/homebrew/opt/llvm/lib/libLLVM.dylib /opt/homebrew/opt/llvm@20/lib/libLLVM.dylib "$binary"

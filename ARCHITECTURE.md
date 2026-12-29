@@ -103,3 +103,29 @@ The [Lean collector](proofs/gc/Collector.lean) is independent of Cargo, Z3 and t
 [ADR 0016](docs/decisions/0016-indices.md) defines a separate terminating index language. The type catalog evaluates spanned sums and products before layout interning. The checker validates finite literals, projection bounds and equality witnesses before lowering. LLVM represents Fin with 32 bits and Eq as a Unit token. The independent [Lean model](proofs/indices/Indices.lean) checks normalization and reflection.
 
 [ADR 0017](docs/decisions/0017-certificates.md) separates verum-proof, a small integer derivation checker, from the CLI producer, MIR projection and private native rebuild. Checking proof steps needs no SMT engine or LLVM. The CLI also checks artifact correspondence and uses the local backend for that step.
+
+## Local package management
+
+[ADR 0018](docs/decisions/0018-packages.md) places manifest parsing, graph
+resolution and lock checking in the CLI. The module loader consumes the
+resolved source paths. Library builds emit relocatable LLVM objects with
+compiler private symbols. Applications compile their dependency sources in
+the same unit. The output cache uses the emitted object and toolchain
+fingerprints after normal checking and verification.
+
+
+## Editor integration
+
+The CLI language server owns document snapshots and reuses the lexer, parser,
+type checker and verifier. It maps byte spans to UTF-16 LSP positions.
+Resolved local IDs and call targets drive navigation. Rename rechecks the
+edited snapshot and refuses untracked occurrences. The editor package supplies
+a TextMate grammar and a small stdio client. See [ADR 0019](docs/decisions/0019-editor-tools.md).
+
+## Reference application I/O
+
+[ADR 0020](docs/decisions/0020-reference-io.md) places physical line input,
+CSV field parsing and PostgreSQL process integration in the shared runtime.
+The compiler routes these operations through the existing standard ABI.
+The PostgreSQL adapter invokes psql directly and passes values as quoted
+psql variables. External effects remain outside the scalar verifier.

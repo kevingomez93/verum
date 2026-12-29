@@ -10,14 +10,15 @@ permissions:
 jobs:
   compiler:
     runs-on: macos-15
-    timeout-minutes: 25
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
       - name: Prepare LLVM, Z3 and pinned Rust
         run: |
-          brew install llvm@20 z3
+          brew install llvm@20 z3 postgresql@16
+          echo "$(brew --prefix postgresql@16)/bin" >> "$GITHUB_PATH"
           echo "LLVM_SYS_201_PREFIX=$(brew --prefix llvm@20)" >> "$GITHUB_ENV"
           rustup show active-toolchain
           cargo fetch --locked
@@ -30,3 +31,8 @@ jobs:
           ./scripts/check-http.py
           ./scripts/check-verification.sh
           ./scripts/check-certificates.sh
+          ./scripts/check-packages.sh
+          ./scripts/check-ide.py
+          node --test editors/vscode/test/*.test.js
+          node --check editors/vscode/extension.js
+          ./scripts/check-reference-apps.py

@@ -1,0 +1,35 @@
+{
+  "name": "Verum",
+  "scopeName": "source.verum",
+  "patterns": [
+    { "include": "#comments" },
+    { "include": "#strings" },
+    { "name": "keyword.control.verum", "match": "\\b(if|else|while|for|in|break|continue|return|match|await)\\b" },
+    { "name": "storage.type.verum", "match": "\\b(fn|let|mut|struct|enum|type|async|proof|ghost)\\b" },
+    { "name": "keyword.other.verification.verum", "match": "\\b(requires|ensures|invariant|decreases|assert|pure|old)\\b" },
+    { "name": "keyword.control.import.verum", "match": "\\b(mod|use|where)\\b" },
+    { "name": "constant.language.verum", "match": "\\b(true|false)\\b" },
+    { "name": "support.type.verum", "match": "\\b(i8|i16|i32|i64|u8|u16|u32|u64|f32|f64|bool|String|Unit|Gc|Fin|Eq|Vector|Matrix)\\b" },
+    { "name": "constant.numeric.verum", "match": "\\b[0-9][0-9_]*(\\.[0-9][0-9_]*)?\\b" },
+    { "name": "entity.name.function.verum", "match": "\\b[A-Za-z_][A-Za-z_0-9]*(?=\\s*\\()" }
+  ],
+  "repository": {
+    "comments": {
+      "patterns": [
+        { "name": "comment.line.double-slash.verum", "match": "//.*$" },
+        {
+          "name": "comment.block.verum",
+          "begin": "/\\*",
+          "end": "\\*/",
+          "patterns": [{ "include": "#comments" }]
+        }
+      ]
+    },
+    "strings": {
+      "name": "string.quoted.double.verum",
+      "begin": "\"",
+      "end": "\"",
+      "patterns": [{ "name": "constant.character.escape.verum", "match": "\\\\." }]
+    }
+  }
+}

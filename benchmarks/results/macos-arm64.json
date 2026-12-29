@@ -1,0 +1,304 @@
+{
+  "environment": {
+    "platform": "macOS-26.6.2-arm64-arm-64bit",
+    "machine": "arm64",
+    "cpu": "Apple M2 Pro",
+    "rust": "rustc 1.93.0 (254b59607 2026-01-19)",
+    "go": "go version go1.24.3 darwin/amd64",
+    "java": "openjdk version \"21.0.8\" 2025-07-15",
+    "cpp": "Apple clang version 17.0.0 (clang-1700.4.4.1)",
+    "verum": "verum 1.0.0",
+    "z3": "Z3 version 4.15.1 - 64 bit"
+  },
+  "configuration": {
+    "rounds": 3,
+    "samples": 3,
+    "n": 10000,
+    "fib": 20,
+    "seed": 8,
+    "flags": "Verum native O2, rustc -O, go build -trimpath CGO_ENABLED=0, javac default / JVM default, C++ -O3",
+    "runtime_timing": "fresh process including startup, no JVM warmup"
+  },
+  "compiler": [
+    {
+      "source_bytes": 435
+    },
+    {
+      "nanoseconds": [
+        14625,
+        5833,
+        5375,
+        5041,
+        6667,
+        5083,
+        4916,
+        4833,
+        7083,
+        7250,
+        5000,
+        4833,
+        4750,
+        4958,
+        4833,
+        4792,
+        4667,
+        4666,
+        4708,
+        4750
+      ],
+      "stage": "lex"
+    },
+    {
+      "nanoseconds": [
+        23917,
+        13875,
+        10667,
+        12209,
+        11625,
+        9417,
+        9167,
+        11042,
+        9125,
+        9041,
+        9041,
+        8833,
+        8917,
+        9000,
+        9000,
+        9000,
+        8917,
+        9125,
+        9042,
+        10750
+      ],
+      "stage": "parse"
+    },
+    {
+      "nanoseconds": [
+        45125,
+        31667,
+        25334,
+        22834,
+        20542,
+        20208,
+        16916,
+        28541,
+        17292,
+        20916,
+        18750,
+        19000,
+        16542,
+        18166,
+        18500,
+        16166,
+        15875,
+        16000,
+        15875,
+        18292
+      ],
+      "stage": "typecheck"
+    },
+    {
+      "nanoseconds": [
+        120376666,
+        65820709,
+        57694458
+      ],
+      "stage": "verify"
+    },
+    {
+      "nanoseconds": [
+        42413250,
+        1498459,
+        1213500,
+        1158000,
+        1243666
+      ],
+      "stage": "llvm_object_O2"
+    }
+  ],
+  "incremental": [
+    {
+      "wall_ns": 149853250,
+      "result": "Built"
+    },
+    {
+      "wall_ns": 94627041,
+      "result": "Cached"
+    },
+    {
+      "wall_ns": 140787333,
+      "result": "Built"
+    }
+  ],
+  "runtime": {
+    "verum": [
+      {
+        "wall_ns": 342567292,
+        "cpu_ns": 5629000,
+        "peak_rss_bytes": 1835008
+      },
+      {
+        "wall_ns": 3840625,
+        "cpu_ns": 2498000,
+        "peak_rss_bytes": 1835008
+      },
+      {
+        "wall_ns": 3203792,
+        "cpu_ns": 2147999,
+        "peak_rss_bytes": 1835008
+      }
+    ],
+    "rust": [
+      {
+        "wall_ns": 356066958,
+        "cpu_ns": 5778000,
+        "peak_rss_bytes": 1556480
+      },
+      {
+        "wall_ns": 4307833,
+        "cpu_ns": 2273000,
+        "peak_rss_bytes": 1556480
+      },
+      {
+        "wall_ns": 3829208,
+        "cpu_ns": 2414000,
+        "peak_rss_bytes": 1556480
+      }
+    ],
+    "go": [
+      {
+        "wall_ns": 25588333,
+        "cpu_ns": 3433000,
+        "peak_rss_bytes": 4079616
+      },
+      {
+        "wall_ns": 3438875,
+        "cpu_ns": 2362000,
+        "peak_rss_bytes": 3899392
+      },
+      {
+        "wall_ns": 3285125,
+        "cpu_ns": 2196000,
+        "peak_rss_bytes": 3899392
+      }
+    ],
+    "java": [
+      {
+        "wall_ns": 48688958,
+        "cpu_ns": 43692999,
+        "peak_rss_bytes": 42172416
+      },
+      {
+        "wall_ns": 42750458,
+        "cpu_ns": 38265000,
+        "peak_rss_bytes": 42106880
+      },
+      {
+        "wall_ns": 39960083,
+        "cpu_ns": 35616999,
+        "peak_rss_bytes": 42074112
+      }
+    ],
+    "cpp": [
+      {
+        "wall_ns": 325198291,
+        "cpu_ns": 2170000,
+        "peak_rss_bytes": 1376256
+      },
+      {
+        "wall_ns": 3743875,
+        "cpu_ns": 2304999,
+        "peak_rss_bytes": 1376256
+      },
+      {
+        "wall_ns": 3381875,
+        "cpu_ns": 2119000,
+        "peak_rss_bytes": 1376256
+      }
+    ]
+  },
+  "gc": {
+    "allocations": 100000,
+    "elapsed_ns": 5278750,
+    "collections": 1000,
+    "live": 10,
+    "peak_heap_bytes": 3520,
+    "survival_rate": 0.09091735612328393,
+    "pause_p50_ns": 2583,
+    "pause_p95_ns": 2667,
+    "pause_p99_ns": 2750,
+    "pause_max_ns": 58125,
+    "allocations_per_second": 18943878.75917594,
+    "wall_ns": 393701791,
+    "cpu_ns": 10556000,
+    "peak_rss_bytes": 1671168
+  },
+  "http": {
+    "verum": {
+      "requests": 200,
+      "concurrency": 8,
+      "requests_per_second": 4551.303176914297,
+      "error_rate": 0.0,
+      "startup_ns": 302846125,
+      "p50_ns": 1393416,
+      "p95_ns": 2958458,
+      "p99_ns": 5286166,
+      "cpu_utilization_percent": 4.755796758325862,
+      "artifact_bytes": 1624136,
+      "peak_rss_bytes": 2867200
+    },
+    "rust": {
+      "requests": 200,
+      "concurrency": 8,
+      "requests_per_second": 5385.6399611900015,
+      "error_rate": 0.0,
+      "startup_ns": 312529958,
+      "p50_ns": 1242292,
+      "p95_ns": 2021250,
+      "p99_ns": 5156583,
+      "cpu_utilization_percent": 2.8268120772707768,
+      "artifact_bytes": 471464,
+      "peak_rss_bytes": 1589248
+    },
+    "go": {
+      "requests": 200,
+      "concurrency": 8,
+      "requests_per_second": 5390.87800906681,
+      "error_rate": 0.0,
+      "startup_ns": 63341583,
+      "p50_ns": 1240208,
+      "p95_ns": 2230791,
+      "p99_ns": 2647875,
+      "cpu_utilization_percent": 32.30975567586252,
+      "artifact_bytes": 7691314,
+      "peak_rss_bytes": 12746752
+    },
+    "java": {
+      "requests": 200,
+      "concurrency": 8,
+      "requests_per_second": 1877.3239216827394,
+      "error_rate": 0.0,
+      "startup_ns": 73920000,
+      "p50_ns": 2432459,
+      "p95_ns": 5836500,
+      "p99_ns": 38093792,
+      "cpu_utilization_percent": 173.52418479579504,
+      "artifact_bytes": 3547,
+      "peak_rss_bytes": 65388544
+    },
+    "cpp": {
+      "requests": 200,
+      "concurrency": 8,
+      "requests_per_second": 5389.582610511708,
+      "error_rate": 0.0,
+      "startup_ns": 314969834,
+      "p50_ns": 1286708,
+      "p95_ns": 2508166,
+      "p99_ns": 3701291,
+      "cpu_utilization_percent": 1.5364862282231975,
+      "artifact_bytes": 37800,
+      "peak_rss_bytes": 1490944
+    }
+  }
+}

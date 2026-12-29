@@ -1,0 +1,16 @@
+[
+  1,
+  {
+    "arithmetic": {
+      "path": "../arithmetic",
+      "version": "^0.1.0"
+    }
+  },
+  {
+    "arithmetic": [
+      "0.1.0",
+      "efd79240e01d8bbd76925f71f70eefbd8a37de4927cc448d3fe40bed227006e2",
+      "8666838335194905d57bd8d3f68b188e5a8d3daf5979d5410faefcba7670720c"
+    ]
+  }
+]

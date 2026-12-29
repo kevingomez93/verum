@@ -6,7 +6,7 @@ Phase 8 checks the generated conditions for [the specified fragment](../../LANGU
 
 CLI behavior depends on the Rust 1.93.0 compiler, standard library and Cargo, the platform SDK, linker, loader, OS, hardware, and the dependency sources identified by `Cargo.lock`. The CLI depends on Clap 4.5.54, clap_builder 4.5.54, clap_lex 0.7.7 and anstyle 1.0.15. The frontend trusts the local lexer, source-span implementation, recursive descent and Pratt parser, AST representation, tree formatter, name resolver, type unifier, control-flow analysis and constant arithmetic checker, plus unicode-ident 1.0.27 for identifier classification. Rendering depends on Ariadne 0.5.1, unicode-width 0.1.14 and yansi 1.0.1. Criterion 0.7.0 and its development dependencies are outside the shipped binary. See `cargo tree --workspace -e normal --locked` for the active graph. rustup and the distribution channels are trusted during bootstrap. Formatting, linting, integration tests and host timing measurements supply engineering evidence only.
 
-The verification boundary includes resolution of refinements, HIR-to-MIR lowering, the symbolic evaluator, term construction, SMT-LIB encoding, trusted `z3` on PATH (tested locally with 4.15.1), process status, timeout handling and response decoding. Model formatting affects diagnostics. Only the initial unsat response can establish a goal. The CLI rejects an unexpected response, diagnostic or failing process. Export needs no solver and supplies no proof. This version has no independent proof kernel or certificates.
+The verification boundary includes resolution of refinements, HIR-to-MIR lowering, the symbolic evaluator, term construction, SMT-LIB encoding, trusted `z3` on PATH (tested locally with 4.15.1), process status, timeout handling and response decoding. Model formatting affects diagnostics. Only the initial unsat response can establish a goal. The CLI rejects an unexpected response, diagnostic or failing process. Export needs no solver and supplies no proof. Z3 results alone have no independent certificate. The separate experimental VProof kernel checks a restricted straight-line MIR fragment.
 
 For each function, parameter refinements and preconditions describe the assumed domain. Contradictory assumptions can give vacuous implications. Every compiled direct call checks the actuals. Entry preconditions are required for `main`. There is no external input API. Future boundary values require runtime validation. Value copies and immutable parameters rule out aliasing in this fragment. Loop and direct recursion claims are conditional on the induction and ranking rules in [ADR 0010](../decisions/0010-contracts.md). Safety of console output, external effects, resource availability, termination of arbitrary source programs and correspondence to the native artifact are outside the claim. See [ADR 0009](../decisions/0009-refinements.md).
 
@@ -70,3 +70,28 @@ The Rust parser, checked u32 evaluator, finite-literal checks, type equality and
 ### VProof v1
 
 The [proof kernel](../../crates/verum-proof/src/lib.rs) trusts Rust checked i32 arithmetic, memory safety and the rule definitions. Deserialization trusts serde_json and serde. Source correspondence additionally trusts the frontend, proof erasure and MIR projection. Binary correspondence trusts the local code generator, runtime archive, system linker, byte comparison and stable input files. No executable is run during checking. See [scope and future translation validation](VPROOF.md).
+
+## Local packages
+
+The CLI trusts local manifest and source reads, semver matching and SHA-256
+fingerprints for dependency resolution and cache reuse. Lockfiles record
+content identities and do not authenticate package authors. Cache records
+assume a trusted local project. Mandatory verification runs before cache
+lookup. The language proof kernel remains independent of package resolution.
+
+
+## Editor tools
+
+The language server and VS Code client present advisory results. They reuse
+compiler analysis and the existing solver adapter. Editor output cannot
+authorize compilation, execution or certificate acceptance. The formatter
+checks token preservation, which is a test of its proposed edit and provides
+no new language or compiler proof.
+
+## Reference application I/O and release review
+
+Line input, CSV parsing, psql process execution, SQL templates and PostgreSQL
+are trusted external operations. Their results require runtime validation.
+The psql adapter uses quoted literal variables for values, and trusts the
+script and executable. No database transaction or service behavior is
+proved by the scalar verifier. See [the release review](RELEASE_ASSURANCE.md).

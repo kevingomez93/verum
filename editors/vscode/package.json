@@ -1,0 +1,39 @@
+{
+  "name": "verum-language",
+  "displayName": "Verum",
+  "description": "Verum language support",
+  "version": "0.1.0",
+  "publisher": "verum-local",
+  "engines": { "vscode": "^1.85.0" },
+  "categories": ["Programming Languages"],
+  "main": "./extension.js",
+  "activationEvents": ["onLanguage:verum", "onCommand:verum.counterexamples"],
+  "contributes": {
+    "languages": [{
+      "id": "verum",
+      "aliases": ["Verum"],
+      "extensions": [".vrm"],
+      "configuration": "./language-configuration.json"
+    }],
+    "grammars": [{
+      "language": "verum",
+      "scopeName": "source.verum",
+      "path": "./syntaxes/verum.tmLanguage.json"
+    }],
+    "commands": [{
+      "command": "verum.counterexamples",
+      "title": "Verum: Show Verification Counterexamples"
+    }],
+    "configuration": {
+      "title": "Verum",
+      "properties": {
+        "verum.executablePath": {
+          "type": "string",
+          "default": "verum",
+          "description": "Path to the verum executable."
+        }
+      }
+    }
+  },
+  "scripts": { "test": "node --test test/*.test.js" }
+}

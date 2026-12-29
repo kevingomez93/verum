@@ -4,7 +4,7 @@
 
 Verum is a proof-oriented language project for reliable services and native applications. The design combines static types, checked arithmetic and optional contracts with ahead-of-time compilation and automatic memory management.
 
-**Verum v0.9.0 checks replayable integer proofs and compares native artifacts with a local rebuild.** Use `verum build` for a host binary, `verum emit-llvm` for verified LLVM IR and `verum run` for the reference interpreter. You can also inspect tokens, abstract syntax trees (ASTs) and the typed middle intermediate representation (MIR).
+**Verum 1.0.0 is the first stable language release.** Use `verum build` for a host binary, `verum emit-llvm` for verified LLVM IR and `verum run` for the reference interpreter. You can also inspect tokens, abstract syntax trees (ASTs) and the typed middle intermediate representation (MIR).
 
 ## Build and run
 
@@ -20,7 +20,7 @@ cargo build --workspace --locked
 ./target/debug/verum check examples/fibonacci/main.vrm
 ```
 
-The version command prints `verum 0.9.0`. Successful commands write to stdout and return 0. Use `-V` or `-h` for short forms. Running without arguments prints help on stderr and exits 2. Unsupported commands and flags also exit 2.
+The version command prints `verum 1.0.0`. Successful commands write to stdout and return 0. Use `-V` or `-h` for short forms. Running without arguments prints help on stderr and exits 2. Unsupported commands and flags also exit 2.
 
 ## Verify a program
 
@@ -241,3 +241,72 @@ Build into a fresh destination. The certificate contains the source text.
 ```
 
 The example certifies seven MIR steps and prints `42 21`. [VProof v1](docs/verification/VPROOF.md) covers straight-line i32 code. The checker compares bytes with an independent local rebuild. This provides no machine-code proof or publisher authentication.
+
+## Local packages
+
+From the repository root, run `./scripts/check-packages.sh` for a temporary
+workspace demonstration. The [example workspace](examples/packages/README.md)
+contains an application and a local library.
+
+Create a package with `verum new my-api`, enter the directory and run
+`verum add ../my-library`, `verum build`, `verum run` or `verum test`.
+Use `verum remove my-library` to remove the dependency and `verum update`
+to refresh the lock after reviewing changes. See the
+[package rules](LANGUAGE_SPEC.md#local-packages-and-workspaces).
+
+
+## Editor tools
+
+```sh
+./target/debug/verum fmt --check examples/fibonacci/main.vrm
+./target/debug/verum lsp
+./scripts/check-ide.py
+node --test editors/vscode/test/*.test.js
+```
+
+`fmt FILE` formats a syntactically valid file in place. `--check` returns
+exit 1 when formatting would change it. The language server uses stdio
+Content-Length framing and is intended to be started by an LSP client.
+
+For VS Code, build the compiler, then open an extension development window.
+
+```sh
+code --extensionDevelopmentPath="$PWD/editors/vscode" "$PWD"
+```
+
+Set `verum.executablePath` to the absolute path of `target/debug/verum`
+in VS Code settings. Open a `.vrm` file for completion, hover, definitions,
+references, rename, formatting and inferred type hints. Use
+**Verum: Show Verification Counterexamples** from the command palette for
+solver model values. Z3 must be on PATH for verification diagnostics.
+See [the editor guide](docs/editor.md) and [Phase 17](docs/phases/phase-17.md).
+
+
+## Reference applications and benchmarks
+
+Run the [calculator](examples/calculator/main.vrm) by supplying three lines,
+with the first operand, operator and second operand in that order.
+
+```sh
+printf '6\n*\n7\n' | ./target/debug/verum run examples/calculator/main.vrm
+./target/debug/verum verify examples/banking/main.vrm
+./target/debug/verum run examples/banking/main.vrm
+./target/debug/verum run examples/scheduler/main.vrm
+./target/debug/verum run examples/streaming/main.vrm < examples/streaming/input.csv
+./scripts/check-reference-apps.py
+./scripts/bench-phase18.py --output target/phase18-results.json
+```
+
+The PostgreSQL API uses local `psql`. The reference check starts a private
+PostgreSQL cluster and requires server tools on PATH and a non-root user.
+See [Phase 19](docs/phases/phase-19.md) for all three execution profiles.
+[Phase 18](docs/phases/phase-18.md) explains benchmark methodology and
+[recorded measurements](benchmarks/results/macos-arm64.json).
+
+## Stability and guarantees
+
+The documented language and CLI are the 1.x compatibility surface.
+The [release assurance review](docs/verification/RELEASE_ASSURANCE.md)
+and [trust inventory](docs/verification/TRUSTED_COMPUTING_BASE.md) define
+the conditional verification claims and remaining implementation trust gaps.
+Run `./scripts/check-release.sh` for the local release gate.

@@ -27,6 +27,20 @@ pub enum Emit {
 /// Construct, validate and emit one module. All LLVM resources are scoped to
 /// this call. A failed verification never reaches object emission.
 pub fn emit(program: &Program, profile: Profile, kind: Emit) -> io::Result<Vec<u8>> {
+    emit_module(program, profile, kind, false)
+}
+
+/// Emit a relocatable library object. Its numeric symbols are compiler private.
+pub fn emit_library(program: &Program, profile: Profile) -> io::Result<Vec<u8>> {
+    emit_module(program, profile, Emit::Object, true)
+}
+
+fn emit_module(
+    program: &Program,
+    profile: Profile,
+    kind: Emit,
+    library: bool,
+) -> io::Result<Vec<u8>> {
     if !cfg!(all(
         target_pointer_width = "64",
         any(target_os = "macos", target_os = "linux"),
@@ -51,7 +65,7 @@ pub fn emit(program: &Program, profile: Profile, kind: Emit) -> io::Result<Vec<u
             CodeModel::Default,
         )
         .ok_or_else(|| io::Error::other("cannot create host target machine"))?;
-    let text = ir::lower(program)?;
+    let text = ir::lower(program, library)?;
     let context = Context::create();
     let input = MemoryBuffer::create_from_memory_range_copy(text.as_bytes(), "verum");
     let module = context
@@ -78,6 +92,11 @@ pub fn emit(program: &Program, profile: Profile, kind: Emit) -> io::Result<Vec<u
             .map(|bytes| bytes.as_slice().to_vec())
             .map_err(|e| io::Error::other(format!("LLVM object emission failed: {e}"))),
     }
+}
+
+/// Link an already emitted object using the embedded runtime.
+pub fn link_object(object: &[u8], output: &Path) -> io::Result<()> {
+    link::executable(object, output)
 }
 
 pub fn build(program: &Program, profile: Profile, output: &Path) -> io::Result<()> {

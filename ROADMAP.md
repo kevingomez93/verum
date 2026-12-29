@@ -1,6 +1,6 @@
 # Development roadmap
 
-Implement one phase at a time. Phases 0 through 15 are complete. The requested target is v1.0.0. The [original requirements](docs/PROJECT_BRIEF.txt) give the full scope, examples and acceptance criteria for each numbered phase.
+Implement one phase at a time. Phases 0 through 19 are complete. The requested target is v1.0.0. The [original requirements](docs/PROJECT_BRIEF.txt) give the full scope, examples and acceptance criteria for each numbered phase.
 
 ## Version milestones
 
@@ -15,7 +15,7 @@ Implement one phase at a time. Phases 0 through 15 are complete. The requested t
 | v0.7.0 | First HTTP API | Phase 13 |
 | v0.8.0 | Dependent types | Phase 14 |
 | v0.9.0 | Experimental proof-carrying code | Phase 15 |
-| v1.0.0 | Stable language with documented and verified guarantees | Following Phases 16–19 and explicit review of guarantees |
+| v1.0.0 | Stable language with documented and verified guarantees | Phases 16–19 and [release assurance review](docs/verification/RELEASE_ASSURANCE.md) |
 
 Version milestones group the engineering phases below. A version number alone makes no verification claim. Historical phase reports record the local package version at the time.
 
@@ -39,9 +39,9 @@ Version milestones group the engineering phases below. A version number alone ma
 | 13 | HTTP | Compile a Hyper-based service. Exercise actual requests, validation failures, concurrent load and graceful shutdown. [Report](docs/phases/phase-13.md) |
 | 14 | Restricted dependent types | Check indexed vectors, Fin, equality and explicit proofs under documented normalization and termination rules. [Report](docs/phases/phase-14.md) |
 | 15 | Proof-carrying code | Validate independently checkable certificates, artifact binding and erasure. Document source-to-native assurance gaps. [Report](docs/phases/phase-15.md) |
-| 16 | Package manager | Reproduce local dependency builds with Verum.toml, lockfiles, workspace support and caching. |
-| 17 | Developer tools | Demonstrate formatting, editor navigation, language server features and actionable verification diagnostics. |
-| 18 | Performance | Publish reproducible compiler, runtime, GC and HTTP measurements with equivalent workloads and environment details. |
-| 19 | Reference applications | Run the calculator, banking logic, PostgreSQL REST API, scheduler and streaming data service. Record language limitations. |
+| 16 | Package manager | Reproduce local dependency builds with Verum.toml, lockfiles, workspace support and caching. [Report](docs/phases/phase-16.md) |
+| 17 | Developer tools | Demonstrate formatting, editor navigation, language server features and actionable verification diagnostics. [Report](docs/phases/phase-17.md) |
+| 18 | Performance | Publish reproducible compiler, runtime, GC and HTTP measurements with equivalent workloads and environment details. [Report](docs/phases/phase-18.md) |
+| 19 | Reference applications | Run the calculator, banking logic, PostgreSQL REST API, scheduler and streaming data service. Record language limitations. [Report](docs/phases/phase-19.md) |
 
 For each phase, run the workspace checks, exercise real supported behavior, record negative cases, update the project documents and write a numbered phase report. Split large phases into numbered subphases without skipping acceptance criteria. Wait for explicit approval before starting the next major phase.

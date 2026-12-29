@@ -1,5 +1,18 @@
 # Changelog
 
+## v1.0.0 · 2026-12-28 · Stable release
+
+Completed performance measurements and five reference applications. Added line input, CSV field parsing and a local PostgreSQL adapter. [Phase 18](docs/phases/phase-18.md) · [Phase 19](docs/phases/phase-19.md) · [Assurance review](docs/verification/RELEASE_ASSURANCE.md)
+
+
+## v1.0.0-alpha.2 · 2026-12-28 · Phase 17
+
+Added a formatter, stdio language server, VS Code support and verification counterexample views. [Report](docs/phases/phase-17.md)
+
+## v1.0.0-alpha.1 · 2026-12-28 · Phase 16
+
+Added local packages, version constraints, content locks, workspace commands and native output caching. [Report](docs/phases/phase-16.md)
+
 ## v0.9.0 · 2026-12-28 · Phase 15
 
 Verum checks replayable integer proofs and compares native artifacts with a local rebuild. [Report](docs/phases/phase-15.md)

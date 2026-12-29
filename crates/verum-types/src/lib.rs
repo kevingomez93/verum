@@ -139,6 +139,9 @@ pub const BUILTINS: &[(&str, &[Type], Type)] = &[
     ("refl", &[], Type::Unit),
     ("last_ok", &[], Type::Bool),
     ("last_error", &[], Type::String),
+    ("stdin_line", &[], Type::String),
+    ("pg_query", &[Type::String, Type::String], Type::String),
+    ("csv_field", &[Type::String, Type::I64], Type::String),
 ];
 impl Callee {
     pub fn builtin_name(op: usize) -> &'static str {
@@ -173,6 +176,8 @@ pub struct Resolved<'a> {
     pub names: BTreeMap<Span, LocalId>,
     /// Call expression span to its statically resolved target.
     pub calls: BTreeMap<Span, Callee>,
+    /// Call expression to the ungrouped callee syntax span.
+    pub call_targets: BTreeMap<Span, Span>,
     pub constructors: BTreeMap<Span, (Type, Option<usize>)>,
     pub explicit: BTreeMap<Span, Vec<Type>>,
     pub patterns: BTreeMap<Span, String>,
